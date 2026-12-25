@@ -1,5 +1,5 @@
 // 三种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.5.3';   // 显示在开始页;每次发布前改成新的版本号
+const VERSION = 'v0.5.4';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off');困难一定开
 const DIFFICULTIES = {
@@ -39,7 +39,7 @@ const DIFFICULTIES = {
       { below: 60, count: 1 },
     ],
     BIN_RESET: 60,
-    BIN_TOLERANCE: 3,
+    BIN_TOLERANCE: 4,
     PERSON_NEAR_TOLERANCE: 1,
     PACKS_ALWAYS: false,
   },
@@ -61,7 +61,7 @@ const DIFFICULTIES = {
       { below: 20, count: 4 },
     ],
     BIN_RESET: 120,
-    BIN_TOLERANCE: 6,
+    BIN_TOLERANCE: 5,
     PERSON_NEAR_TOLERANCE: 2,
     PACKS_ALWAYS: true,
   },
