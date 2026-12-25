@@ -249,7 +249,7 @@ addEventListener('keyup', e => keys.delete(e.key));
 addEventListener('blur', () => keys.clear());
 
 // 摇杆:手指按在左下区域哪里,摇杆就出现在哪里。方向放在 stick 里,不推时是 null
-let stick = null;
+let stick = null, sprintHeld = false;   // sprintHeld:手指正按着冲刺键
 {
   const zone = document.getElementById('stickZone'), base = document.getElementById('stick'), knob = document.getElementById('knob');
   let finger = null, x0 = 0, y0 = 0;
@@ -260,6 +260,7 @@ let stick = null;
   };
   const release = e => {
     if (e && e.pointerId !== finger) return;
+    if (!sprintHeld) keys.delete('Shift');
     finger = stick = null;
     base.style.left = base.style.top = base.style.bottom = knob.style.transform = '';
   };
@@ -276,16 +277,22 @@ let stick = null;
   zone.addEventListener('pointerup', release);
   zone.addEventListener('pointercancel', release);
   addEventListener('blur', () => release());
-  // 冲刺等于按住 Shift,动作等于空格
+  // 冲刺等于 Shift,动作等于空格。点一下冲刺就一直冲(再点一下、放开摇杆或精力用光才停),拇指可以去按动作;按住也行
+  let heldAt = 0, wasOn = false;
   for (const [id, key] of [['sprint', 'Shift'], ['act', ' ']]) {
     const b = document.getElementById(id);
     b.addEventListener('pointerdown', e => {
       b.setPointerCapture(e.pointerId);
       if (paused || state.over) return;
       if (key === ' ') interact();
+      else { wasOn = keys.has(key); heldAt = e.timeStamp; sprintHeld = true; }
       keys.add(key);
     });
-    for (const end of ['pointerup', 'pointercancel']) b.addEventListener(end, () => keys.delete(key));
+    for (const end of ['pointerup', 'pointercancel']) b.addEventListener(end, e => {
+      const tapped = key === 'Shift' && sprintHeld && !wasOn && end === 'pointerup' && e.timeStamp - heldAt < 300;
+      if (key === 'Shift') sprintHeld = false;
+      if (!tapped) keys.delete(key);
+    });
   }
   document.getElementById('touchControls').addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -956,7 +963,10 @@ function update(dt) {
   state.walked += distance(from, coyote);   // 只算真的走动的,撞墙不算
   explore();
   state.stamina = Math.max(0, Math.min(CONFIG.STAMINA_MAX, state.stamina + (sprinting ? -dt : CONFIG.STAMINA_RECOVERY * dt)));
-  if (state.stamina === 0) state.exhausted = true;
+  if (state.stamina === 0) {
+    state.exhausted = true;
+    if (touch && !sprintHeld) keys.delete('Shift');
+  }
   else if (state.stamina >= CONFIG.STAMINA_MAX * CONFIG.STAMINA_RESTART) state.exhausted = false;
   updateRabbits(dt);
   updateRats(dt);
@@ -1326,6 +1336,7 @@ function pupText() {   // 幼崽怎么样了;还没有的话,下一步该做什�
   return T.pupReady;
 }
 function drawHud() {
+  document.getElementById('sprint').classList.toggle('on', keys.has('Shift') && !state.exhausted);
   const bar = document.getElementById('stamina').style;
   bar.width = state.stamina / CONFIG.STAMINA_MAX * 100 + '%';
   bar.background = state.exhausted ? C.staminaEmpty : C.stamina;
