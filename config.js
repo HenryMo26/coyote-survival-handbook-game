@@ -8,7 +8,7 @@ const DIFFICULTIES = {
     STAMINA_RECOVERY: 1,        // 不冲刺时,每秒恢复几秒的冲刺
     RABBIT_SPEED: 20,           // 兔子逃跑速度:走路 23.3,冲刺约 39.6
     RABBIT_FLEE_DISTANCE: 25,   // 郊狼靠近到这个距离,兔子就逃
-    DOG_TOLERANCE: 10,          // 吃一只宠物狗扣多少容忍度
+    RAT_SPEED: 15,              // 老鼠逃跑速度
   },
   hard: {
     HUNGER_PER_SECOND: 1,
@@ -16,7 +16,7 @@ const DIFFICULTIES = {
     STAMINA_RECOVERY: 0.5,
     RABBIT_SPEED: 30,
     RABBIT_FLEE_DISTANCE: 35,
-    DOG_TOLERANCE: 25,
+    RAT_SPEED: 22,
   },
 };
 
@@ -55,7 +55,7 @@ const CONFIG = {
   HUNGER_GROWTH: 1.1,      // 每过一代,饱腹值下降速度 × 这个数
 
   // 互动(空格)
-  INTERACT_DISTANCE: 7,    // 离兔子或垃圾桶多近才能按空格
+  INTERACT_DISTANCE: 7,    // 离食物或狗多近才能按空格
 
   // 兔子
   RABBIT_FOOD: 30,
@@ -68,6 +68,20 @@ const CONFIG = {
   RABBIT_LOST_RANGE: 160,  // 离画面超过这么远就消失,在附近重新出现
   RABBIT_RADIUS: 1.2,      // 碰撞半径
   RABBIT_LENGTH: 5,        // 画面上的身长
+
+  // 老鼠(在建筑和垃圾桶旁边)
+  RAT_FOOD: 10,
+  RAT_MAX: 2,              // 夜里附近最多几只
+  RAT_MAX_HOUSING: 6,      // 在研究生宿舍区
+  RAT_DAY: 0.5,            // 白天的数量 × 这个数
+  RAT_RESPAWN: 6,          // 少了之后,隔多久补一只
+  RAT_FLEE_DISTANCE: 18,   // 郊狼靠近到这个距离,老鼠就逃
+  RAT_CALM_DISTANCE: 40,   // 逃到这个距离就停下
+  RAT_WANDER_SPEED: 3,
+  RAT_HOME_WALL: 6,        // 离建筑多近算老鼠的地盘
+  RAT_HOME_BIN: 10,        // 离垃圾桶多近算老鼠的地盘
+  RAT_RADIUS: 0.8,         // 碰撞半径
+  RAT_LENGTH: 3.4,         // 画面上的身长(不含尾巴)
 
   // 垃圾桶
   BIN_FOOD: 20,
@@ -101,11 +115,15 @@ const CONFIG = {
   PERSON_LOST_RANGE: 240,  // 离画面超过这么远就消失
   PERSON_SIZE: 4,          // 画面上的直径
 
-  // 宠物狗
-  DOG_FOOD: 60,
+  // 宠物狗:不能吃,会挡路。攻击后狗跑掉,主人变成追捕者
   DOG_MAX: 3,              // 人流最多时,附近最多几个遛狗的人
   DOG_MAX_HOUSING: 6,      // 在研究生宿舍区
-  DOG_RESPAWN: 30,         // 吃掉一只后,隔多久再出现
+  DOG_RESPAWN: 30,         // 赶走一只后,隔多久再出现
+  DOG_BLOCK: 5,            // 你离狗不能比这更近
+  DOG_FLEE_SPEED: 26,      // 被攻击后跑开的速度
+  DOG_FLEE_TIME: 8,        // 跑多久后消失
+  OWNER_WAIT: 2,           // 主人愣多久才开始追
+  OWNER_CHASE: 40,         // 主人追多久就放弃
   DOG_LEASH: 5,            // 离主人多远
   DOG_LENGTH: 5,           // 画面上的身长
 
@@ -168,6 +186,9 @@ const CONFIG = {
                'Jacobs Hall', 'Pepper Canyon Hall', 'Mandell Weiss Theatre', 'Open Space Preserve',
                'One Miramar Street', 'Nuevo West', 'Mesa Nueva', 'Central Mesa Apartments', 'South Mesa Apartments'],  // 大地图上写名字的地方
 
+  // 探索:走到过多近算探索过,米。探索积分 = 探索过的地方占整个校园(走得到的地方)的百分比
+  EXPLORE_DISTANCE: 40,
+
   // 指向窝的箭头
   ARROW_SIZE: 16,          // 像素
   ARROW_MARGIN: 36,        // 离屏幕边缘多少像素
@@ -200,6 +221,8 @@ const CONFIG = {
     chaser: '#d8262b',
     rabbit: '#f7f3ea',
     rabbitDark: '#6f665c',
+    rat: '#8d8078',
+    ratDark: '#3f3732',
     den: '#4a2f1b',
     denRing: '#ffd34d',
     denSpot: 'rgba(74, 47, 27, 0.35)',   // 还没住的窝点
@@ -222,6 +245,7 @@ const CONFIG = {
     labelArea: '#1f4a1c',
     labelAreaEdge: '#dcebc8',
     night: '18, 28, 70',       // 夜色
+    unexplored: [25, 30, 38, 120],   // 大地图上还没探索的地方:红、绿、蓝、不透明度(0 到 255)
     outside: 'rgba(40, 45, 50, 0.6)',
     boundary: '#3a3f44',
     arrow: '#ffd34d',

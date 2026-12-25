@@ -249,6 +249,8 @@ const pupGrown = () => state.fed !== null && state.fed >= CONFIG.PUP_FEEDS;
 const bins = MAP_DATA.bins.map(b => ({ x: b.x, y: b.y, wait: 0, seen: false }));   // wait:还要多久恢复;seen:见过,会记在地图上
 let rabbits = [];
 let rabbitTimer = 0;
+let rats = [];
+let ratTimer = 0;
 
 function restart() {
   for (const b of bins) { b.wait = 0; b.seen = false; }
@@ -257,7 +259,9 @@ function restart() {
   state.packs = packs === 'on';
   state.time = CONFIG.START_HOUR;
   state.lived = 0;   // 整个家族活了多少秒
+  state.walked = 0;  // 整个家族走了多少米
   den = startDen;
+  resetExplored();
   startLife(1);
   state.over = false;
   document.getElementById('over').hidden = true;
@@ -270,10 +274,14 @@ function startLife(generation) {
   rabbits = [];
   for (let i = 0; i < rabbitMax(); i++) spawnRabbit(true);
   rabbitTimer = CONFIG.RABBIT_RESPAWN;
+  rats = [];
+  for (let i = 0, n = ratMax(); i < n; i++) spawnRat(true);
+  ratTimer = CONFIG.RAT_RESPAWN;
   mate = null;
   loner = lonerSpot(true);
   lonerTimer = CONFIG.MATE_RESPAWN;
   people = [];
+  strays = [];
   peopleTimer = dogTimer = 0;
   fillPeople(true);
   chasers = [];   // 需要的话会在远处重新出现
@@ -296,6 +304,7 @@ function showOver() {
   if (!state.over) return;
   document.getElementById('cause').textContent = T[state.cause];
   document.getElementById('total').textContent = T.total(state.generation, T.difficulties[state.difficulty], state.packs);
+  document.getElementById('journey').textContent = T.journey(T.dens[startDen.id][0], explored(), T.distance(state.walked));
   showBoard();
   document.getElementById('over').hidden = false;
 }
@@ -303,11 +312,12 @@ document.getElementById('restart').addEventListener('click', openPicker);
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-// ---------- 时间:昼夜决定人流、兔子和你有多显眼 ----------
+// ---------- 时间:昼夜决定人流、兔子、老鼠和你有多显眼 ----------
 const isDay = () => state.time >= CONFIG.DAY_START && state.time < CONFIG.DAY_END;
 const nearDistance = () => isDay() ? CONFIG.PERSON_NEAR_DISTANCE_DAY : CONFIG.PERSON_NEAR_DISTANCE;
 const rabbitMax = () => isDay() ? CONFIG.RABBIT_MAX_DAY : CONFIG.RABBIT_MAX;
 const inHousing = o => o.x > CONFIG.HOUSING_X;
+const ratMax = () => Math.round((inHousing(coyote) ? CONFIG.RAT_MAX_HOUSING : CONFIG.RAT_MAX) * (isDay() ? CONFIG.RAT_DAY : 1));
 function crowd(o) {   // 这里现在的人流,0 到 1
   const hours = inHousing(o) ? CONFIG.CROWD.housing : CONFIG.CROWD.campus;
   const h = Math.floor(state.time) % 24, t = state.time - Math.floor(state.time);
@@ -343,29 +353,30 @@ function offScreen(x, y) {
   const s = CONFIG.PIXELS_PER_METER;
   return Math.max(0, Math.abs(x - coyote.x) - viewW / 2 / s, Math.abs(y - coyote.y) - viewH / 2 / s);
 }
-// 在附近绿地找一个出现的位置:平时在画面外,开局时允许在画面内,但不会太近
-function grassSpot(allowOnScreen) {
+// 在附近找一个 ok 的出现位置:平时在画面外,开局时允许在画面内,但不会比 far 更近
+function findSpot(allowOnScreen, far, ok) {
   const s = CONFIG.PIXELS_PER_METER, w = viewW / s + CONFIG.RABBIT_SPAWN_RANGE * 2, h = viewH / s + CONFIG.RABBIT_SPAWN_RANGE * 2;
   for (let n = 0; n < 50; n++) {
     const x = coyote.x + (Math.random() - 0.5) * w, y = coyote.y + (Math.random() - 0.5) * h;
     if (!allowOnScreen && offScreen(x, y) < CONFIG.RABBIT_LENGTH) continue;
-    if (Math.hypot(x - coyote.x, y - coyote.y) < CONFIG.RABBIT_CALM_DISTANCE || !goodRabbitSpot(x, y)) continue;
+    if (Math.hypot(x - coyote.x, y - coyote.y) < far || !ok(x, y)) continue;
     return { x, y, angle: Math.random() * Math.PI * 2, turn: 0 };
   }
   return null;
 }
+const grassSpot = allowOnScreen => findSpot(allowOnScreen, CONFIG.RABBIT_CALM_DISTANCE, goodRabbitSpot);
 function spawnRabbit(allowOnScreen) {
   const spot = grassSpot(allowOnScreen);
   if (spot) rabbits.push({ ...spot, fleeing: false });
   return !!spot;
 }
 // 朝背离郊狼的方向跑;前面有墙就换一个走得通的角度
-function fleeAngle(r) {
+function fleeAngle(r, radius) {
   const away = Math.atan2(r.y - coyote.y, r.x - coyote.x), look = 8;
   let best = away, bestScore = -Infinity;
   for (const off of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) {
     const p = { x: r.x, y: r.y };
-    move(p, Math.cos(away + off) * look, Math.sin(away + off) * look, CONFIG.RABBIT_RADIUS);
+    move(p, Math.cos(away + off) * look, Math.sin(away + off) * look, radius);
     const score = distance(p, coyote);
     if (score > bestScore + 0.01) { bestScore = score; best = away + off; }
   }
@@ -377,22 +388,24 @@ function updateRabbits(dt) {
     rabbitTimer -= dt;
     if (rabbitTimer <= 0 && spawnRabbit(false)) rabbitTimer = CONFIG.RABBIT_RESPAWN;
   }
-  for (const r of rabbits) {
-    const d = distance(r, coyote);
-    if (d < CONFIG.RABBIT_FLEE_DISTANCE) r.fleeing = true;
-    else if (d > CONFIG.RABBIT_CALM_DISTANCE) r.fleeing = false;
-    r.turn -= dt;
-    if (r.fleeing) {
-      if (r.turn <= 0 || r.turn > 0.15) { r.angle = fleeAngle(r); r.turn = 0.15; }
-    } else if (r.turn <= 0) {
-      r.angle = Math.random() * Math.PI * 2;
-      r.turn = 1 + Math.random() * 2;
-    }
-    const v = (r.fleeing ? CONFIG.RABBIT_SPEED : CONFIG.RABBIT_WANDER_SPEED) * dt;
-    const dx = Math.cos(r.angle) * v, dy = Math.sin(r.angle) * v;
-    // 闲逛时不离开绿地
-    if (r.fleeing || goodRabbitSpot(r.x + dx, r.y + dy)) move(r, dx, dy, CONFIG.RABBIT_RADIUS);
+  const kind = { near: CONFIG.RABBIT_FLEE_DISTANCE, far: CONFIG.RABBIT_CALM_DISTANCE, run: CONFIG.RABBIT_SPEED, walk: CONFIG.RABBIT_WANDER_SPEED, radius: CONFIG.RABBIT_RADIUS, ok: goodRabbitSpot };
+  for (const r of rabbits) movePrey(r, dt, kind);
+}
+// 兔子和老鼠共用:你靠近就逃,平时在自己的地盘(ok)里闲逛
+function movePrey(r, dt, kind) {
+  const d = distance(r, coyote);
+  if (d < kind.near) r.fleeing = true;
+  else if (d > kind.far) r.fleeing = false;
+  r.turn -= dt;
+  if (r.fleeing) {
+    if (r.turn <= 0 || r.turn > 0.15) { r.angle = fleeAngle(r, kind.radius); r.turn = 0.15; }
+  } else if (r.turn <= 0) {
+    r.angle = Math.random() * Math.PI * 2;
+    r.turn = 1 + Math.random() * 2;
   }
+  const v = (r.fleeing ? kind.run : kind.walk) * dt;
+  const dx = Math.cos(r.angle) * v, dy = Math.sin(r.angle) * v;
+  if (r.fleeing || kind.ok(r.x + dx, r.y + dy)) move(r, dx, dy, kind.radius);
 }
 
 // ---------- 可走网格:给行人和追捕者用,只含从窝能走到的格子 ----------
@@ -427,6 +440,75 @@ function nearCell(x, y) {
     if (walkable[n] && d < bestD) { best = n; bestD = d; }
   }
   return best;
+}
+
+// ---------- 探索:整个家族走到过校园的多少,换代不清空 ----------
+const reachable = walkable.reduce((sum, w) => sum + w, 0);
+const exploredCells = new Uint8Array(NX * NY);
+const fog = document.createElement('canvas');   // 盖在大地图上的阴影,一格一个像素
+fog.width = NX; fog.height = NY;
+const fogPixels = new ImageData(NX, NY);
+let exploredCount = 0, exploredAt = null, fogChanged = true;
+const explored = () => Math.floor(exploredCount / reachable * 1000) / 10;   // 百分比,一位小数
+function resetExplored() {
+  exploredCells.fill(0);
+  exploredCount = 0;
+  exploredAt = null;
+  for (let i = 0; i < fogPixels.data.length; i += 4) fogPixels.data.set(C.unexplored, i);
+  fogChanged = true;
+}
+function explore() {
+  if (exploredAt && distance(exploredAt, coyote) < CELL) return;
+  exploredAt = { x: coyote.x, y: coyote.y };
+  const cx = Math.round(coyote.x / CELL), cy = Math.round(coyote.y / CELL), r = CONFIG.EXPLORE_DISTANCE / CELL;
+  for (let y = Math.max(0, Math.ceil(cy - r)); y <= Math.min(NY - 1, cy + r); y++)
+    for (let x = Math.max(0, Math.ceil(cx - r)); x <= Math.min(NX - 1, cx + r); x++) {
+      const c = y * NX + x;
+      if (exploredCells[c] || Math.hypot(x - cx, y - cy) > r) continue;
+      exploredCells[c] = 1;
+      exploredCount += walkable[c];
+      fogPixels.data[c * 4 + 3] = 0;
+      fogChanged = true;
+    }
+}
+function drawFog(scale) {
+  if (fogChanged) { fog.getContext('2d').putImageData(fogPixels, 0, 0); fogChanged = false; }
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.clip(boundary);
+  ctx.drawImage(fog, -CELL / 2, -CELL / 2, NX * CELL, NY * CELL);
+  ctx.restore();
+}
+
+// ---------- 老鼠:在建筑和垃圾桶旁边 ----------
+const ratHome = new Uint8Array(NX * NY);
+{
+  const mark = (x, y, range) => {
+    const c = cellOf(x, y), n = Math.ceil(range / CELL);
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++)
+      if (Math.hypot(i, j) * CELL <= range && walkable[c + j * NX + i]) ratHome[c + j * NX + i] = 1;
+  };
+  for (const b of MAP_DATA.buildings) for (const r of b) for (let i = 0; i < r.length; i += 2) {
+    const x = r[i], y = r[i + 1], dx = r[(i + 2) % r.length] - x, dy = r[(i + 3) % r.length] - y;
+    const n = Math.ceil(Math.hypot(dx, dy) / CELL) || 1;
+    for (let k = 0; k < n; k++) mark(x + dx * k / n, y + dy * k / n, CONFIG.RAT_HOME_WALL);
+  }
+  for (const b of bins) mark(b.x, b.y, CONFIG.RAT_HOME_BIN);
+}
+const goodRatSpot = (x, y) => ratHome[cellOf(x, y)] === 1;
+function spawnRat(allowOnScreen) {
+  const spot = findSpot(allowOnScreen, CONFIG.RAT_CALM_DISTANCE, goodRatSpot);
+  if (spot) rats.push({ ...spot, fleeing: false });
+  return !!spot;
+}
+function updateRats(dt) {
+  rats = rats.filter(r => offScreen(r.x, r.y) < CONFIG.RABBIT_LOST_RANGE);
+  if (rats.length < ratMax()) {
+    ratTimer -= dt;
+    if (ratTimer <= 0 && spawnRat(false)) ratTimer = CONFIG.RAT_RESPAWN;
+  }
+  const kind = { near: CONFIG.RAT_FLEE_DISTANCE, far: CONFIG.RAT_CALM_DISTANCE, run: CONFIG.RAT_SPEED, walk: CONFIG.RAT_WANDER_SPEED, radius: CONFIG.RAT_RADIUS, ok: goodRatSpot };
+  for (const r of rats) movePrey(r, dt, kind);
 }
 
 // ---------- 行人:沿小路走 ----------
@@ -520,10 +602,42 @@ function updatePeople(dt) {
   }
   if (people.some(p => distance(p, coyote) < nearDistance())) loseTolerance(CONFIG.PERSON_NEAR_TOLERANCE * dt);
 }
+// 狗挡路:你不能走近到 DOG_BLOCK 以内,会沿着它周围滑开
+function blockByDogs(from) {
+  for (const { dog } of people) {
+    if (!dog) continue;
+    const d = distance(dog, coyote), limit = Math.min(CONFIG.DOG_BLOCK, distance(dog, from));
+    if (d >= limit || d === 0) continue;
+    move(coyote, (coyote.x - dog.x) / d * (limit - d), (coyote.y - dog.y) / d * (limit - d), CONFIG.COYOTE_RADIUS);
+  }
+}
+let strays = [];   // 被攻击后跑开的狗
+function attackDog(p) {
+  strays.push({ ...p.dog, turn: 0, left: CONFIG.DOG_FLEE_TIME });
+  people = people.filter(o => o !== p);
+  chasers.push({ x: p.x, y: p.y, wait: CONFIG.OWNER_WAIT, left: CONFIG.OWNER_CHASE });
+  dogTimer = CONFIG.DOG_RESPAWN;
+}
+function updateStrays(dt) {
+  strays = strays.filter(g => (g.left -= dt) > 0 && offScreen(g.x, g.y) < CONFIG.DOG_LENGTH);
+  for (const g of strays) {
+    if ((g.turn -= dt) <= 0) { g.angle = fleeAngle(g, 0.5); g.turn = 0.15; }
+    move(g, Math.cos(g.angle) * CONFIG.DOG_FLEE_SPEED * dt, Math.sin(g.angle) * CONFIG.DOG_FLEE_SPEED * dt, 0.5);
+  }
+}
+// 主人放弃后变回行人,走回最近的小路;附近没有路就离开
+function ownerGivesUp(c) {
+  let best = null, bestD = 60;
+  for (const n of nodes.values()) {
+    const d = distance(n, c);
+    if (n.ok && n.next.length && d < bestD && openLine(c.x, c.y, n.x, n.y)) { best = n; bestD = d; }
+  }
+  if (best) people.push({ x: c.x, y: c.y, from: best, to: best, dog: null });
+}
 function loseTolerance(n) { state.tolerance = Math.max(0, state.tolerance - n); }
 
 // ---------- 追捕者:绕开建筑追郊狼 ----------
-let chasers = [];
+let chasers = [];   // 有 left 的是狗主人:先愣 wait 秒,再追 left 秒
 let routeTimer = 0;
 const steps = new Int32Array(NX * NY);   // 每格走到郊狼要几步,-1 表示没算到
 
@@ -579,15 +693,20 @@ function chaserTarget(c) {
 }
 function updateChasers(dt) {
   const count = chaserCount();
-  chasers.length = Math.min(chasers.length, count);
+  const owners = chasers.filter(c => c.left !== undefined);
+  for (const c of owners) if (c.wait > 0) c.wait -= dt; else c.left -= dt;
+  owners.filter(c => c.left <= 0).forEach(ownerGivesUp);
+  chasers = chasers.filter(c => c.left === undefined).slice(0, count);
   while (chasers.length < count) { const before = chasers.length; spawnChaser(); if (chasers.length === before) break; }
+  chasers.push(...owners.filter(c => c.left > 0));
   if (!chasers.length) return false;
   refreshRoutes(dt);
-  for (const c of chasers) {
+  const active = chasers.filter(c => !(c.wait > 0));
+  for (const c of active) {
     const t = chaserTarget(c), d = distance(c, t), v = Math.min(d, CONFIG.CHASER_SPEED * dt);
     if (d > 0) move(c, (t.x - c.x) / d * v, (t.y - c.y) / d * v, CONFIG.CHASER_RADIUS);
   }
-  return chasers.some(c => distance(c, coyote) <= CONFIG.CHASER_CATCH_DISTANCE);
+  return active.some(c => distance(c, coyote) <= CONFIG.CHASER_CATCH_DISTANCE);
 }
 
 // ---------- 敌对族群:各守一块领地,你进去才追,不会追出领地 ----------
@@ -634,7 +753,7 @@ function updateRivals(dt) {
 }
 let alerted = null;   // 正在追你的族群
 
-// ---------- 互动:吃最近的兔子、垃圾桶或狗 ----------
+// ---------- 互动:吃最近的食物;没有食物时攻击最近的狗 ----------
 function interact() {
   if (state.over) return;
   // 带着食物回到窝里:喂幼崽
@@ -658,15 +777,20 @@ function interact() {
       eat(CONFIG.BIN_FOOD);
       loseTolerance(CONFIG.BIN_TOLERANCE);
     }]),
-    ...people.filter(p => p.dog).map(p => [p.dog, () => {
-      p.dog = null;
-      dogTimer = CONFIG.DOG_RESPAWN;
-      eat(CONFIG.DOG_FOOD);
-      loseTolerance(CONFIG.DOG_TOLERANCE);
+    ...rats.map(r => [r, () => {
+      if (rats.length >= ratMax()) ratTimer = CONFIG.RAT_RESPAWN;
+      rats = rats.filter(o => o !== r);
+      eat(CONFIG.RAT_FOOD);
     }]),
-  ].filter(([o]) => distance(o, coyote) <= CONFIG.INTERACT_DISTANCE)
-   .sort((a, b) => distance(a[0], coyote) - distance(b[0], coyote));
-  if (options.length) options[0][1]();
+  ];
+  const nearest = list => list.filter(([o]) => distance(o, coyote) <= CONFIG.INTERACT_DISTANCE)
+    .sort((a, b) => distance(a[0], coyote) - distance(b[0], coyote))[0];
+  const food = nearest(options);
+  if (food) { food[1](); return; }
+  // 正要结伴、生幼崽或搬家时,不会误伤旁边的狗
+  if ((!mate && loner && distance(loner, coyote) <= CONFIG.MATE_DISTANCE) || inDen() || spotHere()) return;
+  const dog = nearest(people.filter(p => p.dog).map(p => [p.dog, p]));
+  if (dog) attackDog(dog[1]);
 }
 
 // ---------- 伴侣 ----------
@@ -771,12 +895,17 @@ function updateFamily(dt) {
 // ---------- 更新 ----------
 function update(dt) {
   if (paused || state.over) return;
+  const from = { x: coyote.x, y: coyote.y };
   const sprinting = moveCoyote(dt);
+  state.walked += distance(from, coyote);   // 只算真的走动的,撞墙不算
+  explore();
   state.stamina = Math.max(0, Math.min(CONFIG.STAMINA_MAX, state.stamina + (sprinting ? -dt : CONFIG.STAMINA_RECOVERY * dt)));
   if (state.stamina === 0) state.exhausted = true;
   else if (state.stamina >= CONFIG.STAMINA_MAX * CONFIG.STAMINA_RESTART) state.exhausted = false;
   updateRabbits(dt);
+  updateRats(dt);
   updatePeople(dt);
+  updateStrays(dt);
   const caught = updateChasers(dt), bitten = updateRivals(dt);
   updateLoner(dt);
   updateMate(dt);
@@ -803,7 +932,9 @@ function moveCoyote(dt) {
   const speed = CONFIG.WALK_SPEED * (sprinting ? CONFIG.SPRINT_MULTIPLIER : 1);
   const len = Math.hypot(dx, dy);
   coyote.angle = Math.atan2(dy, dx);
+  const from = { x: coyote.x, y: coyote.y };
   move(coyote, dx / len * speed * dt, dy / len * speed * dt, CONFIG.COYOTE_RADIUS);
+  blockByDogs(from);
   return sprinting;
 }
 
@@ -871,8 +1002,10 @@ function draw() {
   for (const d of CONFIG.DENS) if (d !== den) drawSpot(d);
   drawDen();
   rabbits.forEach(drawRabbit);
+  rats.forEach(drawRat);
   if (state.fed !== null) drawPup({ x: den.x - 4, y: den.y + CONFIG.DEN_RADIUS + 3, angle: 0 }, state.fed);
   people.forEach(drawPerson);
+  strays.forEach(drawDog);
   if (loner) {
     drawMate(loner);
     if (state.holdKind === 'mate') drawHold(loner.x, loner.y, CONFIG.COYOTE_LENGTH * 0.7);
@@ -1011,17 +1144,34 @@ function drawDot(o, size, color) {
 
 function drawPerson(p) {
   if (p.dog) {
-    const g = p.dog, L = CONFIG.DOG_LENGTH;
-    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(g.x, g.y);                          // 牵狗绳
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.dog.x, p.dog.y);                  // 牵狗绳
     ctx.strokeStyle = C.dogDark; ctx.lineWidth = 0.4; ctx.stroke();
-    ctx.save();
-    ctx.translate(g.x, g.y);
-    ctx.rotate(g.angle);
-    ctx.fillStyle = C.dogDark; ctx.fillRect(-L * 0.5, -L * 0.25, L, L * 0.5);
-    ctx.fillStyle = C.dog; ctx.fillRect(-L * 0.4, -L * 0.13, L * 0.45, L * 0.26);
-    ctx.restore();
+    drawDog(p.dog);
   }
   drawDot(p, CONFIG.PERSON_SIZE, C.person);
+}
+function drawDog(g) {
+  const L = CONFIG.DOG_LENGTH;
+  ctx.save();
+  ctx.translate(g.x, g.y);
+  ctx.rotate(g.angle);
+  ctx.fillStyle = C.dogDark; ctx.fillRect(-L * 0.5, -L * 0.25, L, L * 0.5);
+  ctx.fillStyle = C.dog; ctx.fillRect(-L * 0.4, -L * 0.13, L * 0.45, L * 0.26);
+  ctx.restore();
+}
+
+function drawRat(r) {
+  const L = CONFIG.RAT_LENGTH;
+  ctx.save();
+  ctx.translate(r.x, r.y);
+  ctx.rotate(r.angle);
+  ctx.beginPath(); ctx.moveTo(-L * 0.4, 0); ctx.quadraticCurveTo(-L * 0.8, L * 0.25, -L * 1.1, -L * 0.05);   // 尾巴
+  ctx.strokeStyle = C.ratDark; ctx.lineWidth = L * 0.12; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, L * 0.5, L * 0.27, 0, 0, Math.PI * 2);
+  ctx.fillStyle = C.rat; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(L * 0.2, -L * 0.2, L * 0.1, 0, Math.PI * 2); ctx.arc(L * 0.2, L * 0.2, L * 0.1, 0, Math.PI * 2);   // 耳朵
+  ctx.fillStyle = C.ratDark; ctx.fill();
+  ctx.restore();
 }
 
 function drawRabbit(r) {
@@ -1127,6 +1277,8 @@ function drawHud() {
   document.getElementById('tolerance').textContent = Math.ceil(state.tolerance);
   document.getElementById('generation').textContent = T.generation(state.generation);
   document.getElementById('pup').textContent = pupText();
+  document.getElementById('explored').textContent = T.percent(explored());
+  document.getElementById('walked').textContent = T.distance(state.walked);
   // 分钟只显示到十位,不然跳得太快
   document.getElementById('time').textContent = `${Math.floor(state.time)}:${Math.floor(state.time % 1 * 6)}0 ${isDay() ? T.day : T.night}`;
   document.getElementById('age').textContent = clock(state.age) + ' / ' + clock(CONFIG.MAX_AGE);
@@ -1260,6 +1412,7 @@ function updatePlace(dt) {
 // 图标直接用游戏里的画法,颜色或造型改了这里会跟着变
 const ICONS = {   // 名字 -> [每米多少像素, 画法]
   rabbit: [6, () => drawRabbit({ x: 0, y: 0, angle: 0 })],
+  rat: [7, () => drawRat({ x: 1, y: 0, angle: 0 })],
   bin: [6, () => drawBin({ x: 0, y: 0, wait: 0 })],
   binEmpty: [6, () => drawBin({ x: 0, y: 0, wait: 1 })],
   dog: [5, () => drawPerson({ x: 3, y: -1, dog: { x: -2, y: 1, angle: -0.38 } })],
@@ -1395,7 +1548,8 @@ function drawBigMap() {
   if (document.getElementById('map').hidden) return;
   const scale = fitMap(bigmap, Math.min(viewW - 360, (viewH - 120) * MAP_DATA.width / MAP_DATA.height));
   drawMap(bigmap, scale, 8, at => {
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)';
+    if (!picking) drawFog(scale);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.9)';
     // 已占的位置:垃圾桶(没发现的也算,免得地名以后跳来跳去)、窝,和写好的地名
     const taken = [...bins.map(b => [...at(b), 7, 7]), ...CONFIG.DENS.map(d => [...at(d), picking ? 16 : 7, picking ? 16 : 7])];
     const write = (text, x, y0, font, color) => {
@@ -1415,6 +1569,7 @@ function drawBigMap() {
     }
   }, picking);
   document.getElementById('mapFound').textContent = T.mapFound(bins.filter(b => b.seen).length, bins.length);
+  document.getElementById('mapExplored').textContent = T.mapExplored(explored());
 }
 function toggleMap() {   // 看大地图时游戏暂停
   const map = document.getElementById('map');

@@ -23,21 +23,28 @@ nameInput.addEventListener('keydown', e => {
 });
 
 let waiting = store.get('coyote-waiting', []);   // 还没传上去的成绩
-let board = null;                                 // { rows, status },结束画面显示的前 10 名
+let board = null;                                 // { generation, explored, status },结束画面显示的两种前 10 名;explored 为 null 表示表格还不支持
+let boardBy = 'generation';                       // 现在看哪一种排名
 let lastGame = null;                                  // 刚结束的这一局
 const byBest = (a, b) => b.generation - a.generation || b.seconds - a.seconds;
-const localTop = level => store.get('coyote-results', []).filter(r => r.difficulty === level).sort(byBest).slice(0, 10);
+const byExplored = (a, b) => (b.explored || 0) - (a.explored || 0) || byBest(a, b);
+const localTop = (level, order) => store.get('coyote-results', []).filter(r => r.difficulty === level && (order === byBest || r.explored > 0)).sort(order).slice(0, 10);
+const localBoard = (level, status) => ({ generation: localTop(level, byBest), explored: localTop(level, byExplored), status });
 
 function recordResult() {
   lastGame = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
     name: nameInput.value, generation: state.generation, seconds: Math.round(state.lived),
-    difficulty: state.difficulty, packs: state.packs ? 'on' : 'off', start: startDen.id, cause: state.cause,
+    difficulty: state.difficulty, packs: state.packs ? 'on' : 'off', start: startDen.id, cause: state.cause, explored: explored(),
   };
-  store.set('coyote-results', [...store.get('coyote-results', []), lastGame].sort(byBest).slice(0, 200));
+  // 每种难度的两种排名各留前 50,免得只会探索的成绩被挤掉
+  const all = [...store.get('coyote-results', []), lastGame], keep = new Set();
+  for (const level of Object.keys(DIFFICULTIES)) for (const order of [byBest, byExplored])
+    all.filter(r => r.difficulty === level).sort(order).slice(0, 50).forEach(r => keep.add(r));
+  store.set('coyote-results', [...keep]);
   waiting = [...waiting, lastGame].slice(-50);
   store.set('coyote-waiting', waiting);
-  board = { rows: localTop(lastGame.difficulty), status: CONFIG.RESULTS_URL ? 'sending' : 'local' };
+  board = localBoard(lastGame.difficulty, CONFIG.RESULTS_URL ? 'sending' : 'local');
   sendResults();
 }
 
@@ -58,20 +65,32 @@ async function sendResults() {
     store.set('coyote-waiting', waiting);
   }
   if (!mine || mine !== lastGame) return;   // 这期间又结束了一局,那一局会自己更新画面
-  board = ok ? { rows: answer.top, status: 'online' } : { rows: localTop(mine.difficulty), status: 'failed' };
+  board = ok ? { generation: answer.top, explored: Array.isArray(answer.topExplored) ? answer.topExplored : null, status: 'online' } : localBoard(mine.difficulty, 'failed');
   showBoard();
 }
 
 function showBoard() {
   if (!board || !lastGame) return;
-  document.getElementById('boardTitle').textContent = T.boardTitle(T.difficulties[lastGame.difficulty], board.status === 'online');
+  const online = board.status === 'online' && !!board[boardBy];
+  const rows = board[boardBy] || localTop(lastGame.difficulty, byExplored);
+  document.getElementById('boardTitle').textContent = T.boardTitle(T.difficulties[lastGame.difficulty], online);
   document.getElementById('boardStatus').textContent = T.boardStatus[board.status];
+  for (const b of document.querySelectorAll('[data-board]')) {
+    b.textContent = T.boardOrder[b.dataset.board];
+    b.setAttribute('aria-pressed', b.dataset.board === boardBy);
+  }
+  document.getElementById('boardColumns').replaceChildren(...T.boardColumns.map(text => {
+    const cell = document.createElement('th');
+    cell.textContent = text;
+    return cell;
+  }));
   const body = document.getElementById('boardRows');
-  body.replaceChildren(...board.rows.map((r, i) => {
+  body.replaceChildren(...rows.map((r, i) => {
     const row = document.createElement('tr');
     if (r.id === lastGame.id) row.className = 'mine';
-    const seconds = Math.max(0, Math.round(Number(r.seconds) || 0));
-    for (const text of [i + 1, r.name, T.boardGeneration(r.generation), `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`]) {
+    const start = Object.hasOwn(T.dens, r.start) ? T.dens[r.start][0] : '–';   // 旧成绩可能没有出生点或探索积分
+    const share = r.explored > 0 ? T.percent(Number(r.explored)) : '–';
+    for (const text of [i + 1, r.name, start, r.generation, share]) {
       const cell = document.createElement('td');
       cell.textContent = text;   // 名字是别人写的,只当文字显示
       row.append(cell);
@@ -79,5 +98,11 @@ function showBoard() {
     return row;
   }));
 }
+
+for (const b of document.querySelectorAll('[data-board]')) b.addEventListener('click', () => {
+  boardBy = b.dataset.board;
+  showBoard();
+  b.blur();
+});
 
 sendResults();   // 打开游戏时补传上次没传成的
