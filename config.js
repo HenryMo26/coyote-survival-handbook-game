@@ -1,5 +1,5 @@
 // 三种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.4';   // 显示在开始页;每次发布前改成新的版本号
+const VERSION = 'v0.4.1';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off');困难一定开
 const DIFFICULTIES = {
@@ -35,10 +35,10 @@ const DIFFICULTIES = {
     BIN_RESET: 60,
     PACKS_ALWAYS: false,
   },
-  hard: {                       // 饥饿、精力和猎物跟普通一样,但人更危险,垃圾桶更少
+  hard: {                       // 饥饿和猎物跟普通一样,但人更危险,精力和垃圾桶更少
     HUNGER_PER_SECOND: 1,
-    STAMINA_MAX: 12,
-    STAMINA_RECOVERY: 0.5,
+    STAMINA_MAX: 8,
+    STAMINA_RECOVERY: 0.25,
     RABBIT_SPEED: 30,
     RABBIT_FLEE_DISTANCE: 35,
     RAT_SPEED: 22,
@@ -211,7 +211,7 @@ const CONFIG = {
   MINIMAP_WIDTH: 200,        // 小地图宽度,像素
   MAP_PLACES: ['Geisel Library', 'Price Center', 'RIMAC Arena', 'Sun God Lawn', 'Center Hall', 'Mandeville Center',
                'Jacobs Hall', 'Pepper Canyon Hall', 'Mandell Weiss Theatre', 'Open Space Preserve',
-               'One Miramar Street', 'Nuevo West', 'Mesa Nueva', 'Central Mesa Apartments', 'South Mesa Apartments'],  // 大地图上写名字的地方
+               'One Miramar Street', 'Nuevo West', 'Nuevo East', 'Mesa Nueva', 'Central Mesa Apartments', 'South Mesa Apartments'],  // 大地图上写名字的地方
 
   // 探索:走到过多近算探索过,米。探索积分 = 探索过的地方占整个校园(走得到的地方)的百分比
   EXPLORE_DISTANCE: 40,

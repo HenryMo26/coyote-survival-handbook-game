@@ -134,4 +134,22 @@
   });
   document.getElementById('titleStart').focus({ preventScroll: true });
   requestAnimationFrame(loop);
+
+  // 浏览器会把网页存 10 分钟。还停在标题画面时,看看网站上有没有新版,有就换过去。
+  // 直接重新载入可能又拿到旧的,所以用带版本号的新网址打开,打开后再把版本号从网址里去掉
+  const opened = new URLSearchParams(location.search).get('v');
+  if (opened && location.protocol.startsWith('http')) history.replaceState(null, '', location.pathname);
+  const number = v => v.slice(1).split('.').reduce((sum, n, i) => sum + n * 1000 ** (2 - i), 0);
+  async function checkVersion() {
+    if (!location.protocol.startsWith('http') || screen.hidden || document.hidden) return;
+    try {
+      const page = await (await fetch(location.pathname, { cache: 'no-cache' })).text();
+      const latest = page.match(/const VERSION = '(v[\d.]+)'/)?.[1];
+      if (!latest || number(latest) <= number(VERSION) || screen.hidden || ranking) return;
+      if (opened === latest) return;   // 试过一次还是旧的,就不再重来
+      location.replace(`${location.pathname}?v=${latest}`);
+    } catch { /* 没连上网,就用现在这一版 */ }
+  }
+  checkVersion();
+  document.addEventListener('visibilitychange', checkVersion);
 }
