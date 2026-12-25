@@ -1,5 +1,5 @@
 // 三种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.4.2';   // 显示在开始页;每次发布前改成新的版本号
+const VERSION = 'v0.5';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off');困难一定开
 const DIFFICULTIES = {
@@ -204,6 +204,7 @@ const CONFIG = {
 
   // 镜头
   PIXELS_PER_METER: 4,     // 越大看得越近
+  TOUCH_VIEW: 140,         // 手机屏幕短边至少看到多少米(会把上面的数调小)
 
   // 地名
   LABEL_BUILDING_SIZE: 13,   // 字号,像素

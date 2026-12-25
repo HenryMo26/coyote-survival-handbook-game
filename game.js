@@ -4,6 +4,13 @@ const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d');   // 画说明图标时会临时换成图标的画布
 const C = CONFIG.COLORS;
 
+// ---------- 手机和平板:用屏幕上的摇杆和按钮 ----------
+const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+const small = touch && Math.min(screen.width, screen.height) < 600;   // 手机
+document.body.classList.toggle('touch', touch);
+document.body.classList.toggle('small', small);
+if (touch) CONFIG.PIXELS_PER_METER = Math.min(CONFIG.PIXELS_PER_METER, Math.min(screen.width, screen.height) / CONFIG.TOUCH_VIEW);
+
 // ---------- 难度:把所选难度的数值放进 CONFIG ----------
 let difficulty = DEFAULT_DIFFICULTY;
 function setDifficulty(id) {
@@ -72,7 +79,7 @@ function openPicker() {
   document.getElementById('map').hidden = false;
   document.getElementById('map').classList.add('picking');
   showPicker();
-  document.getElementById(nameInput.value ? 'denStart' : 'playerName').focus({ preventScroll: true });
+  document.getElementById(nameInput.value || touch ? 'denStart' : 'playerName').focus({ preventScroll: true });
 }
 function startAt(d) {
   startDen = d;
@@ -90,11 +97,12 @@ document.getElementById('denRandom').addEventListener('click', () => begin(CONFI
 
 // ---------- 语言 ----------
 let language = DEFAULT_LANGUAGE;
-let T = STRINGS[DEFAULT_LANGUAGE];
+const wording = id => touch ? { ...STRINGS[id], ...STRINGS[id].touch } : STRINGS[id];   // 手机上说“动作”,不说“空格”
+let T = wording(DEFAULT_LANGUAGE);
 let started = false, paused = true;   // 开始页或说明打开时游戏暂停
 function setLanguage(id) {
   language = id;
-  T = STRINGS[id];
+  T = wording(id);
   document.documentElement.lang = T.htmlLang;
   document.title = T.title;
   for (const e of document.querySelectorAll('[data-text]')) {
@@ -102,7 +110,7 @@ function setLanguage(id) {
     e.textContent = typeof text === 'function' ? text() : text;
   }
   for (const e of document.querySelectorAll('[data-icon-name]')) e.textContent = T.icons[e.dataset.iconName][0];
-  for (const e of document.querySelectorAll('[data-icon-info]')) e.textContent = T.icons[e.dataset.iconInfo][1]();
+  for (const e of document.querySelectorAll('[data-icon-info]')) e.textContent = T.spaceWord(T.icons[e.dataset.iconInfo][1]());
   for (const b of document.querySelectorAll('[data-difficulty]')) {
     b.textContent = T.difficulties[b.dataset.difficulty];
     b.setAttribute('aria-pressed', b.dataset.difficulty === difficulty);
@@ -239,6 +247,48 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.key));
 addEventListener('blur', () => keys.clear());
+
+// 摇杆:手指按在左下区域哪里,摇杆就出现在哪里。方向放在 stick 里,不推时是 null
+let stick = null;
+{
+  const zone = document.getElementById('stickZone'), base = document.getElementById('stick'), knob = document.getElementById('knob');
+  let finger = null, x0 = 0, y0 = 0;
+  const steer = e => {
+    const dx = e.clientX - x0, dy = e.clientY - y0, d = Math.hypot(dx, dy), k = Math.min(1, 42 / (d || 1));
+    stick = d > 9 ? { x: dx / d, y: dy / d } : null;
+    knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+  };
+  const release = e => {
+    if (e && e.pointerId !== finger) return;
+    finger = stick = null;
+    base.style.left = base.style.top = base.style.bottom = knob.style.transform = '';
+  };
+  zone.addEventListener('pointerdown', e => {
+    if (finger !== null) return;
+    finger = e.pointerId;
+    zone.setPointerCapture(finger);
+    const box = zone.getBoundingClientRect(), r = base.offsetWidth / 2;
+    x0 = Math.max(box.left + r, e.clientX); y0 = Math.min(box.bottom - r, e.clientY);
+    base.style.left = x0 - box.left - r + 'px'; base.style.top = y0 - box.top - r + 'px'; base.style.bottom = 'auto';
+    steer(e);
+  });
+  zone.addEventListener('pointermove', e => { if (e.pointerId === finger) steer(e); });
+  zone.addEventListener('pointerup', release);
+  zone.addEventListener('pointercancel', release);
+  addEventListener('blur', () => release());
+  // 冲刺等于按住 Shift,动作等于空格
+  for (const [id, key] of [['sprint', 'Shift'], ['act', ' ']]) {
+    const b = document.getElementById(id);
+    b.addEventListener('pointerdown', e => {
+      b.setPointerCapture(e.pointerId);
+      if (paused || state.over) return;
+      if (key === ' ') interact();
+      keys.add(key);
+    });
+    for (const end of ['pointerup', 'pointercancel']) b.addEventListener(end, () => keys.delete(key));
+  }
+  document.getElementById('touchControls').addEventListener('contextmenu', e => e.preventDefault());
+}
 
 // ---------- 状态 ----------
 const coyote = { x: 0, y: 0, angle: 0 };
@@ -931,8 +981,8 @@ function update(dt) {
 
 // 返回这一帧是不是在冲刺
 function moveCoyote(dt) {
-  const dx = keys.has('ArrowRight') - keys.has('ArrowLeft');
-  const dy = keys.has('ArrowDown') - keys.has('ArrowUp');
+  const dx = stick ? stick.x : keys.has('ArrowRight') - keys.has('ArrowLeft');
+  const dy = stick ? stick.y : keys.has('ArrowDown') - keys.has('ArrowUp');
   if (!dx && !dy) return false;
   const sprinting = keys.has('Shift') && !state.exhausted;
   const speed = CONFIG.WALK_SPEED * (sprinting ? CONFIG.SPRINT_MULTIPLIER : 1);
@@ -1247,7 +1297,7 @@ function drawDenArrow(sx, sy) {
   const k = Math.min((viewW / 2 - m) / Math.abs(dx || 1e-9), (viewH / 2 - m) / Math.abs(dy || 1e-9));
   const x = viewW / 2 + dx * k;
   let y = viewH / 2 + dy * k;
-  for (const id of ['hud', 'tools', 'legend', 'credit', 'minimap']) {   // 别被界面面板挡住
+  for (const id of ['hud', 'tools', 'legend', 'credit', 'minimap', 'stick', 'sprint', 'act']) {   // 别被界面面板挡住
     const r = document.getElementById(id).getBoundingClientRect();
     if (x > r.left - a && x < r.right + a && y > r.top - a && y < r.bottom + a) y = r.top < viewH / 2 ? r.bottom + a * 1.5 : r.top - a * 1.5;
   }
@@ -1543,16 +1593,22 @@ function drawMap(map, scale, size, extra, choosing = false) {
   ctx = main;
 }
 function drawMinimap() {
-  const scale = fitMap(minimap, Math.min(CONFIG.MINIMAP_WIDTH, viewH * 0.27));
+  const scale = fitMap(minimap, small ? 120 : Math.min(CONFIG.MINIMAP_WIDTH, viewH * 0.27));
   drawMap(minimap, scale, 5, () => {   // 白框是现在看到的范围
     const w = viewW / CONFIG.PIXELS_PER_METER * scale, h = viewH / CONFIG.PIXELS_PER_METER * scale;
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
     ctx.strokeRect(coyote.x * scale - w / 2, coyote.y * scale - h / 2, w, h);
   });
 }
+// 大地图多宽:手机直着拿时地图在上、文字在下
+const bigMapWidth = () => {
+  const ratio = MAP_DATA.width / MAP_DATA.height;
+  if (!small) return Math.min(viewW - 360, (viewH - 120) * ratio);
+  return viewW < viewH ? Math.min(viewW - 44, viewH * 0.45 * ratio) : Math.min(viewW - 330, (viewH - 56) * ratio);
+};
 function drawBigMap() {
   if (document.getElementById('map').hidden) return;
-  const scale = fitMap(bigmap, Math.min(viewW - 360, (viewH - 120) * MAP_DATA.width / MAP_DATA.height));
+  const scale = fitMap(bigmap, bigMapWidth());
   drawMap(bigmap, scale, 8, at => {
     if (!picking) drawFog(scale);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.9)';
@@ -1563,7 +1619,9 @@ function drawBigMap() {
       const half = ctx.measureText(text).width / 2 + 3;
       x = Math.max(half, Math.min(MAP_DATA.width * scale - half, x));   // 不写出地图外
       const free = y => y > 8 && y < MAP_DATA.height * scale - 8 && taken.every(([a, b, w, h]) => Math.abs(a - x) > w + half || Math.abs(b - y) > h + 6);
-      const y = y0 + ([0, -8, 8, -15, 15, -22, 22].find(d => free(y0 + d)) ?? 0);
+      const move = [0, -8, 8, -15, 15, -22, 22].find(d => free(y0 + d));
+      if (small && move === undefined) return;   // 手机上的地图小,放不下的名字不写
+      const y = y0 + (move ?? 0);
       taken.push([x, y, half, 6]);
       ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
     };

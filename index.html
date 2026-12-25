@@ -6,7 +6,8 @@
 <title>Coyote Survival Handbook</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #3a3f44; }
-  canvas { display: block; width: 100vw; height: 100vh; }
+  canvas { display: block; }
+  #game, #titleScene { position: absolute; inset: 0; width: 100%; height: 100%; }
   #credit { position: fixed; right: 0; bottom: 0; padding: 3px 8px; background: rgba(255,255,255,.85);
             font: 12px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; color: #333; }
   #hud { position: fixed; left: 12px; top: 12px; padding: 8px 14px; border-radius: 6px; background: rgba(255,255,255,.88);
@@ -126,6 +127,73 @@
   #board p { margin: 4px 0 0; font-size: 13px; }
   #board p:empty { display: none; }
   #credit a { color: #14507a; }
+
+  /* 手机和平板:摇杆和按钮 */
+  #touchControls { display: none; }
+  .touch { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .touch input { -webkit-user-select: text; user-select: text; }
+  .touch #touchControls { display: block; }
+  #stickZone { position: fixed; left: 0; bottom: 0; width: 45vw; height: 56vh; touch-action: none; }
+  #stick { position: absolute; left: 24px; bottom: 34px; width: 124px; height: 124px; box-sizing: border-box; border: 2px solid rgba(255,255,255,.75); border-radius: 50%; background: rgba(20,22,25,.35); }
+  #knob { position: absolute; left: 34px; top: 34px; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.85); }
+  #act, #sprint { position: fixed; border: 2px solid rgba(255,255,255,.75); border-radius: 50%; padding: 0; color: #fff; font: 600 17px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; touch-action: none; }
+  #act { right: 20px; bottom: 36px; width: 92px; height: 92px; background: rgba(138,79,23,.8); }
+  #sprint { right: 122px; bottom: 30px; width: 74px; height: 74px; background: rgba(20,22,25,.5); font-size: 15px; }
+  #act:active, #sprint:active { background: #ffd34d; color: #222; }
+  .touch #legend { display: none; }
+  .touch #minimap { top: 54px; bottom: auto; }
+  .touch #credit { right: 50%; transform: translateX(50%); padding: 1px 8px; font-size: 10px; white-space: nowrap; }
+
+  /* 手机:各个画面排紧一点 */
+  .small #hud { padding: 5px 10px; font-size: 13px; line-height: 1.4; min-width: 0; max-width: 230px; }
+  .small #college { font-size: 12px; }
+  .small #staminaBar { min-width: 60px; }
+  .small #map { padding: 8px 8px 20px; box-sizing: border-box; }
+  .small #mapCard { gap: 14px; padding: 10px; max-height: 100%; box-sizing: border-box; }
+  .small #map:not([hidden]) ~ #tools { display: none; }
+  .small :is(#mapSide, #pickSide) { overflow: auto; }
+  .small #mapSide { display: flex; flex-direction: column; }
+  .small #mapSide[hidden] { display: none; }
+  .small #mapSide [data-text="mapHint"] { order: -1; margin: 0 0 8px; font-weight: 600; }
+  .small #mapSide [data-text="mapTitle"] { order: -2; margin: 0 0 4px; font-size: 18px; }
+  .small #pickSide h2 { font-size: 18px; }
+  .small #denInfo { min-height: 0; }
+  .small #pickButtons { position: sticky; bottom: 0; padding-top: 6px; background: #fbf7ea; }
+  .small #card { padding: 12px 16px 0; }
+  .small #card h1 { font-size: 22px; }
+  .small #intro { padding: 50px 8px 20px; }
+  .small #cardFoot { gap: 6px 14px; padding: 6px 0 8px; }
+  .small #intro .pick { font-size: 14px; }
+  .small #intro .pick button { padding: 7px 12px; }
+  .small #start { padding: 8px 32px; font-size: 18px; }
+  .small #over { justify-content: flex-start; overflow: auto; gap: 9px; padding: 50px 10px 24px; font-size: 19px; text-align: center; }
+  .small #over > * { flex-shrink: 0; }
+  .small #journey { font-size: 14px; }
+  .small #over .pick { font-size: 14px; }
+  .small #over .pick button { padding: 7px 14px; font-size: 14px; }
+  .small #board { overflow: visible; text-align: left; font-size: 13px; }
+  .small #ranking #board { overflow: auto; }
+  .small #board :is(td, th) { padding: 3px 4px; font-size: 12.5px; }
+  .small #board :is(td, th):nth-child(3) { white-space: normal; }
+  .small #board td:nth-child(2) { width: 34%; max-width: 90px; }
+  .small #board td:nth-child(3) { width: 40%; }
+  .small #boardHead { flex-wrap: wrap; gap: 4px 12px; }
+  .small #ranking { padding: 50px 8px 24px; }
+  .small #rankingCard { padding: 10px 14px; gap: 7px; }
+  .small #rankingCard h2 { font-size: 19px; }
+  .small #creator { font-size: 14px; bottom: 26px; }
+  @media (orientation: landscape) {
+    .small #hud { display: grid; grid-template-columns: auto auto; gap: 0 16px; max-width: 370px; }
+    .small #hud > div:first-child { grid-column: 1 / -1; }
+  }
+  @media (orientation: portrait) {
+    .small #hud { top: 54px; }
+    .small #mapCard { flex-direction: column; overflow: auto; }
+    .small #bigmap { flex: none; margin: 0 auto; }
+    .small :is(#mapSide, #pickSide) { width: auto; overflow: visible; }
+    .small #denList { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; }
+    .small #denList button { font-size: 13.5px; }
+  }
 </style>
 </head>
 <body>
@@ -146,6 +214,7 @@
 <div id="legend"><button id="legendToggle" aria-expanded="true"><span data-text="legendTitle"></span> <span id="legendMark"></span></button>
   <ul id="legendList" class="key"><li><canvas data-icon="coyote"></canvas><span data-icon-name="coyote"></span></li><li><canvas data-icon="mate"></canvas><span data-icon-name="mate"></span></li><li><canvas data-icon="den"></canvas><span data-icon-name="den"></span></li><li><canvas data-icon="spot"></canvas><span data-icon-name="spot"></span></li><li><canvas data-icon="pup"></canvas><span data-icon-name="pup"></span></li><li><canvas data-icon="arrow"></canvas><span data-icon-name="arrow"></span></li><li><canvas data-icon="rabbit"></canvas><span data-icon-name="rabbit"></span></li><li><canvas data-icon="rat"></canvas><span data-icon-name="rat"></span></li><li><canvas data-icon="bin"></canvas><span data-icon-name="bin"></span></li><li><canvas data-icon="binEmpty"></canvas><span data-icon-name="binEmpty"></span></li><li><canvas data-icon="dog"></canvas><span data-icon-name="dog"></span></li><li><canvas data-icon="person"></canvas><span data-icon-name="person"></span></li><li><canvas data-icon="chaser"></canvas><span data-icon-name="chaser"></span></li><li class="packs"><canvas data-icon="rival"></canvas><span data-icon-name="rival"></span></li></ul></div>
 <canvas id="minimap"></canvas>
+<div id="touchControls"><div id="stickZone"><div id="stick"><i id="knob"></i></div></div><button id="act" data-text="act"></button><button id="sprint" data-text="sprint"></button></div>
 <div id="over" hidden><div id="cause"></div><div id="total"></div><div id="journey"></div><div class="pick"><span data-text="difficulty"></span><div><button data-difficulty="easy"></button><button data-difficulty="normal"></button><button data-difficulty="hard"></button></div></div><div class="pick"><span data-text="packs"></span><div><button data-packs="on"></button><button data-packs="off"></button></div></div><button id="restart" data-text="restart"></button><div id="board"><div id="boardHead"><b id="boardTitle"></b><div class="pick"><span data-text="boardBy"></span><div><button data-board="generation"></button><button data-board="explored"></button></div></div></div><table><thead><tr id="boardColumns"></tr></thead><tbody id="boardRows"></tbody></table><p id="boardStatus" role="status"></p></div></div>
 <div id="map" role="dialog" aria-modal="true" aria-labelledby="mapTitle" hidden>
   <div id="mapCard"><canvas id="bigmap"></canvas>
@@ -234,11 +303,11 @@ const STRINGS = {
     nameLabel: 'Your name',
     nameHint: 'Other players will see it. A nickname is fine.',
     nameError: 'Enter a name to start.',
-    boardTitle: (difficulty, online) => `${online ? 'Top 10' : 'Top 10 on this computer'}: ${difficulty}`,
+    boardTitle: (difficulty, online) => `${online ? 'Top 10' : 'Top 10 on this device'}: ${difficulty}`,
     boardColumns: ['', 'Name', 'Started at', 'Generations', 'Explored'],
     boardBy: 'Rank by',
     boardOrder: { generation: 'Generations', explored: 'Exploration' },
-    boardStatus: { sending: 'Sending your result…', online: '', failed: 'Could not connect. Your result will be sent next time.', local: 'Results are saved on this computer only.', loading: 'Loading…', offline: 'Could not connect. These are the results on this computer.', empty: 'No results yet.' },
+    boardStatus: { sending: 'Sending your result…', online: '', failed: 'Could not connect. Your result will be sent next time.', local: 'Results are saved on this device only.', loading: 'Loading…', offline: 'Could not connect. These are the results on this device.', empty: 'No results yet.' },
     pickTitle: 'Choose where to start',
     pickHint: 'Click a number on the map, or choose here:',
     pickStart: 'Start here',
@@ -306,6 +375,18 @@ const STRINGS = {
       pup: ['Pup', () => `After each meal, return to the den and press Space to feed it. Your mate also feeds it every ${CONFIG.MATE_FEED_INTERVAL} seconds.`],
       arrow: ['Den arrow', () => 'Points to your den when it is off screen.'],
     },
+    sprint: 'Sprint',
+    act: 'Action',
+    spaceWord: text => text,
+    touch: {   // 手机和平板上换成这些说法
+      spaceWord: text => text.replace(/Space/g, 'Action'),
+      pupReady: 'Hold Action in the den',
+      moveReady: 'Hold Action to move here',
+      pickHint: 'Tap a number on the map, or choose here:',
+      mapHint: 'Paused. Tap anywhere to close.',
+      keyArrows: 'Joystick', keyShift: 'Sprint', keySpace: 'Action', keyTab: 'Small map',
+      doTab: 'Tap it to open the full map. Explore more of it to score higher',
+    },
     creditBefore: 'Map data © ',
     creditAfter: ' (some trash cans added)',
   },
@@ -353,11 +434,11 @@ const STRINGS = {
     nameLabel: '你的名字',
     nameHint: '其他玩家会看到，用昵称就好。',
     nameError: '先填名字才能开始。',
-    boardTitle: (difficulty, online) => `${online ? '前 10 名' : '这台电脑上的前 10 名'}（${difficulty}）`,
+    boardTitle: (difficulty, online) => `${online ? '前 10 名' : '这台设备上的前 10 名'}（${difficulty}）`,
     boardColumns: ['', '名字', '出生点', '代数', '已探索'],
     boardBy: '排名按',
     boardOrder: { generation: '代数', explored: '探索' },
-    boardStatus: { sending: '正在上传成绩……', online: '', failed: '没有连上网，成绩下次再传。', local: '成绩只存在这台电脑上。', loading: '正在读取……', offline: '没有连上网，这里是这台电脑上的成绩。', empty: '还没有成绩。' },
+    boardStatus: { sending: '正在上传成绩……', online: '', failed: '没有连上网，成绩下次再传。', local: '成绩只存在这台设备上。', loading: '正在读取……', offline: '没有连上网，这里是这台设备上的成绩。', empty: '还没有成绩。' },
     pickTitle: '选择出生点',
     pickHint: '点地图上的数字，或从这里选：',
     pickStart: '从这里开始',
@@ -425,6 +506,17 @@ const STRINGS = {
       pup: ['幼崽', () => `每吃一次东西，就能回窝按空格喂它一次。伴侣每 ${CONFIG.MATE_FEED_INTERVAL} 秒也会喂一次。`],
       arrow: ['指路箭头', () => '窝不在画面里时，指向窝的方向。'],
     },
+    sprint: '冲刺',
+    act: '动作',
+    spaceWord: text => text,
+    touch: {
+      spaceWord: text => text.replace(/空格/g, '“动作”'),
+      pupReady: '去窝里按住“动作”',
+      moveReady: '按住“动作”搬到这里',
+      mapHint: '游戏已暂停，点一下关闭。',
+      keyArrows: '摇杆', keyShift: '冲刺', keySpace: '动作', keyTab: '小地图',
+      doTab: '点它打开大地图。探索的地方越多，探索积分越高',
+    },
     creditBefore: '地图数据 © ',
     creditAfter: '(部分垃圾桶为补充)',
   },
@@ -432,7 +524,7 @@ const STRINGS = {
 </script>
 <script>
 // 三种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.4.2';   // 显示在开始页;每次发布前改成新的版本号
+const VERSION = 'v0.5';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off');困难一定开
 const DIFFICULTIES = {
@@ -637,6 +729,7 @@ const CONFIG = {
 
   // 镜头
   PIXELS_PER_METER: 4,     // 越大看得越近
+  TOUCH_VIEW: 140,         // 手机屏幕短边至少看到多少米(会把上面的数调小)
 
   // 地名
   LABEL_BUILDING_SIZE: 13,   // 字号,像素
@@ -730,6 +823,13 @@ const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d');   // 画说明图标时会临时换成图标的画布
 const C = CONFIG.COLORS;
 
+// ---------- 手机和平板:用屏幕上的摇杆和按钮 ----------
+const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+const small = touch && Math.min(screen.width, screen.height) < 600;   // 手机
+document.body.classList.toggle('touch', touch);
+document.body.classList.toggle('small', small);
+if (touch) CONFIG.PIXELS_PER_METER = Math.min(CONFIG.PIXELS_PER_METER, Math.min(screen.width, screen.height) / CONFIG.TOUCH_VIEW);
+
 // ---------- 难度:把所选难度的数值放进 CONFIG ----------
 let difficulty = DEFAULT_DIFFICULTY;
 function setDifficulty(id) {
@@ -798,7 +898,7 @@ function openPicker() {
   document.getElementById('map').hidden = false;
   document.getElementById('map').classList.add('picking');
   showPicker();
-  document.getElementById(nameInput.value ? 'denStart' : 'playerName').focus({ preventScroll: true });
+  document.getElementById(nameInput.value || touch ? 'denStart' : 'playerName').focus({ preventScroll: true });
 }
 function startAt(d) {
   startDen = d;
@@ -816,11 +916,12 @@ document.getElementById('denRandom').addEventListener('click', () => begin(CONFI
 
 // ---------- 语言 ----------
 let language = DEFAULT_LANGUAGE;
-let T = STRINGS[DEFAULT_LANGUAGE];
+const wording = id => touch ? { ...STRINGS[id], ...STRINGS[id].touch } : STRINGS[id];   // 手机上说“动作”,不说“空格”
+let T = wording(DEFAULT_LANGUAGE);
 let started = false, paused = true;   // 开始页或说明打开时游戏暂停
 function setLanguage(id) {
   language = id;
-  T = STRINGS[id];
+  T = wording(id);
   document.documentElement.lang = T.htmlLang;
   document.title = T.title;
   for (const e of document.querySelectorAll('[data-text]')) {
@@ -828,7 +929,7 @@ function setLanguage(id) {
     e.textContent = typeof text === 'function' ? text() : text;
   }
   for (const e of document.querySelectorAll('[data-icon-name]')) e.textContent = T.icons[e.dataset.iconName][0];
-  for (const e of document.querySelectorAll('[data-icon-info]')) e.textContent = T.icons[e.dataset.iconInfo][1]();
+  for (const e of document.querySelectorAll('[data-icon-info]')) e.textContent = T.spaceWord(T.icons[e.dataset.iconInfo][1]());
   for (const b of document.querySelectorAll('[data-difficulty]')) {
     b.textContent = T.difficulties[b.dataset.difficulty];
     b.setAttribute('aria-pressed', b.dataset.difficulty === difficulty);
@@ -965,6 +1066,48 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.key));
 addEventListener('blur', () => keys.clear());
+
+// 摇杆:手指按在左下区域哪里,摇杆就出现在哪里。方向放在 stick 里,不推时是 null
+let stick = null;
+{
+  const zone = document.getElementById('stickZone'), base = document.getElementById('stick'), knob = document.getElementById('knob');
+  let finger = null, x0 = 0, y0 = 0;
+  const steer = e => {
+    const dx = e.clientX - x0, dy = e.clientY - y0, d = Math.hypot(dx, dy), k = Math.min(1, 42 / (d || 1));
+    stick = d > 9 ? { x: dx / d, y: dy / d } : null;
+    knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+  };
+  const release = e => {
+    if (e && e.pointerId !== finger) return;
+    finger = stick = null;
+    base.style.left = base.style.top = base.style.bottom = knob.style.transform = '';
+  };
+  zone.addEventListener('pointerdown', e => {
+    if (finger !== null) return;
+    finger = e.pointerId;
+    zone.setPointerCapture(finger);
+    const box = zone.getBoundingClientRect(), r = base.offsetWidth / 2;
+    x0 = Math.max(box.left + r, e.clientX); y0 = Math.min(box.bottom - r, e.clientY);
+    base.style.left = x0 - box.left - r + 'px'; base.style.top = y0 - box.top - r + 'px'; base.style.bottom = 'auto';
+    steer(e);
+  });
+  zone.addEventListener('pointermove', e => { if (e.pointerId === finger) steer(e); });
+  zone.addEventListener('pointerup', release);
+  zone.addEventListener('pointercancel', release);
+  addEventListener('blur', () => release());
+  // 冲刺等于按住 Shift,动作等于空格
+  for (const [id, key] of [['sprint', 'Shift'], ['act', ' ']]) {
+    const b = document.getElementById(id);
+    b.addEventListener('pointerdown', e => {
+      b.setPointerCapture(e.pointerId);
+      if (paused || state.over) return;
+      if (key === ' ') interact();
+      keys.add(key);
+    });
+    for (const end of ['pointerup', 'pointercancel']) b.addEventListener(end, () => keys.delete(key));
+  }
+  document.getElementById('touchControls').addEventListener('contextmenu', e => e.preventDefault());
+}
 
 // ---------- 状态 ----------
 const coyote = { x: 0, y: 0, angle: 0 };
@@ -1657,8 +1800,8 @@ function update(dt) {
 
 // 返回这一帧是不是在冲刺
 function moveCoyote(dt) {
-  const dx = keys.has('ArrowRight') - keys.has('ArrowLeft');
-  const dy = keys.has('ArrowDown') - keys.has('ArrowUp');
+  const dx = stick ? stick.x : keys.has('ArrowRight') - keys.has('ArrowLeft');
+  const dy = stick ? stick.y : keys.has('ArrowDown') - keys.has('ArrowUp');
   if (!dx && !dy) return false;
   const sprinting = keys.has('Shift') && !state.exhausted;
   const speed = CONFIG.WALK_SPEED * (sprinting ? CONFIG.SPRINT_MULTIPLIER : 1);
@@ -1973,7 +2116,7 @@ function drawDenArrow(sx, sy) {
   const k = Math.min((viewW / 2 - m) / Math.abs(dx || 1e-9), (viewH / 2 - m) / Math.abs(dy || 1e-9));
   const x = viewW / 2 + dx * k;
   let y = viewH / 2 + dy * k;
-  for (const id of ['hud', 'tools', 'legend', 'credit', 'minimap']) {   // 别被界面面板挡住
+  for (const id of ['hud', 'tools', 'legend', 'credit', 'minimap', 'stick', 'sprint', 'act']) {   // 别被界面面板挡住
     const r = document.getElementById(id).getBoundingClientRect();
     if (x > r.left - a && x < r.right + a && y > r.top - a && y < r.bottom + a) y = r.top < viewH / 2 ? r.bottom + a * 1.5 : r.top - a * 1.5;
   }
@@ -2269,16 +2412,22 @@ function drawMap(map, scale, size, extra, choosing = false) {
   ctx = main;
 }
 function drawMinimap() {
-  const scale = fitMap(minimap, Math.min(CONFIG.MINIMAP_WIDTH, viewH * 0.27));
+  const scale = fitMap(minimap, small ? 120 : Math.min(CONFIG.MINIMAP_WIDTH, viewH * 0.27));
   drawMap(minimap, scale, 5, () => {   // 白框是现在看到的范围
     const w = viewW / CONFIG.PIXELS_PER_METER * scale, h = viewH / CONFIG.PIXELS_PER_METER * scale;
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
     ctx.strokeRect(coyote.x * scale - w / 2, coyote.y * scale - h / 2, w, h);
   });
 }
+// 大地图多宽:手机直着拿时地图在上、文字在下
+const bigMapWidth = () => {
+  const ratio = MAP_DATA.width / MAP_DATA.height;
+  if (!small) return Math.min(viewW - 360, (viewH - 120) * ratio);
+  return viewW < viewH ? Math.min(viewW - 44, viewH * 0.45 * ratio) : Math.min(viewW - 330, (viewH - 56) * ratio);
+};
 function drawBigMap() {
   if (document.getElementById('map').hidden) return;
-  const scale = fitMap(bigmap, Math.min(viewW - 360, (viewH - 120) * MAP_DATA.width / MAP_DATA.height));
+  const scale = fitMap(bigmap, bigMapWidth());
   drawMap(bigmap, scale, 8, at => {
     if (!picking) drawFog(scale);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.9)';
@@ -2289,7 +2438,9 @@ function drawBigMap() {
       const half = ctx.measureText(text).width / 2 + 3;
       x = Math.max(half, Math.min(MAP_DATA.width * scale - half, x));   // 不写出地图外
       const free = y => y > 8 && y < MAP_DATA.height * scale - 8 && taken.every(([a, b, w, h]) => Math.abs(a - x) > w + half || Math.abs(b - y) > h + 6);
-      const y = y0 + ([0, -8, 8, -15, 15, -22, 22].find(d => free(y0 + d)) ?? 0);
+      const move = [0, -8, 8, -15, 15, -22, 22].find(d => free(y0 + d));
+      if (small && move === undefined) return;   // 手机上的地图小,放不下的名字不写
+      const y = y0 + (move ?? 0);
       taken.push([x, y, half, 6]);
       ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
     };
