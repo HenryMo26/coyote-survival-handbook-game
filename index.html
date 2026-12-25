@@ -163,7 +163,7 @@
 <div id="title">
   <canvas id="titleScene" aria-hidden="true"></canvas>
   <div id="titleText"><h1 data-text="title"></h1><p><span data-text="hook1"></span><br><b data-text="hook2"></b></p><button id="titleStart" data-text="titleStart"></button></div>
-  <p id="creator" data-text="creator"></p>
+  <p id="creator"><span data-text="creator"></span> · <span id="version"></span></p>
 </div>
 <div id="tools"><button id="help">?</button><div id="language"><button data-language="en">English</button><button data-language="zh">简体中文</button></div></div>
 <div id="credit"><span data-text="creditBefore"></span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a><span data-text="creditAfter"></span></div>
@@ -412,6 +412,7 @@ const STRINGS = {
 </script>
 <script>
 // 两种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
+const VERSION = 'v0.3.3';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off')
 const DIFFICULTIES = {
@@ -2393,6 +2394,7 @@ sendResults();   // 打开游戏时补传上次没传成的
 {
   const screen = document.getElementById('title'), scene = document.getElementById('titleScene');
   const pen = scene.getContext('2d');
+  document.getElementById('version').textContent = VERSION;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   // 固定的“随机”数,每次打开星星和亮灯都一样

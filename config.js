@@ -1,4 +1,5 @@
 // 两种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
+const VERSION = 'v0.3.3';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off')
 const DIFFICULTIES = {

@@ -3,6 +3,7 @@
 {
   const screen = document.getElementById('title'), scene = document.getElementById('titleScene');
   const pen = scene.getContext('2d');
+  document.getElementById('version').textContent = VERSION;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   // 固定的“随机”数,每次打开星星和亮灯都一样
