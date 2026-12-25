@@ -1,5 +1,5 @@
 // 三种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.5.6';   // 显示在开始页;每次发布前改成新的版本号
+const VERSION = 'v0.6';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off');困难一定开
 const DIFFICULTIES = {
@@ -147,7 +147,7 @@ const CONFIG = {
     campus:  [.10, .05, .05, .05, .05, .10, .20, .40, .70, .90, 1, 1, 1, 1, 1, 1, .90, .80, .60, .45, .35, .30, .20, .15],
     housing: [.40, .30, .20, .15, .15, .20, .40, .45, .30, .25, .20, .20, .25, .20, .20, .25, .40, .60, .90, 1, 1, 1, .80, .60],
   },
-  HOUSING_X: 1400,         // 这条线以东(I-5 以东)算研究生宿舍区
+  HOUSING_X: 2700,         // 这条线以东(I-5 以东)算研究生宿舍区
 
   // 行人(只在画面附近出现,沿小路走)
   PERSON_MAX: 25,          // 人流最多时,附近最多几个
@@ -178,9 +178,9 @@ const CONFIG = {
 
   // 敌对族群(可以在开始页关掉)。x、y 是领地中心,地图坐标;radius 是领地半径;count 是几只
   PACKS: [
-    { id: 'preserve', x: 800, y: 620, radius: 170, count: 2 },
-    { id: 'muir', x: 150, y: 1690, radius: 130, count: 2 },
-    { id: 'pepper', x: 1120, y: 1600, radius: 140, count: 2 },
+    { id: 'preserve', x: 2100, y: 620, radius: 170, count: 2 },
+    { id: 'muir', x: 1450, y: 1690, radius: 130, count: 2 },
+    { id: 'pepper', x: 2420, y: 1600, radius: 140, count: 2 },
   ],
   PACK_NOTICE_DISTANCE: 70,  // 你在领地里、离其中一只这么近,整群就来追
   PACK_SPEED: 30,            // 比走路(23.3)快,比冲刺(约 39.6)慢
@@ -191,14 +191,17 @@ const CONFIG = {
   // 窝(地图坐标,从地图左上角算起:x 向东,y 向南)
   // 第一个是默认的出生点;开局可以选别的,之后也可以搬过去
   DENS: [
-    { id: 'snake', x: 696, y: 1236 },
-    { id: 'warren', x: 895, y: 895 },
-    { id: 'marshall', x: 215, y: 1125 },
-    { id: 'northeast', x: 1180, y: 710 },
-    { id: 'garden', x: 420, y: 2255 },
-    { id: 'miramar', x: 1500, y: 1970 },
-    { id: 'mesa', x: 1970, y: 1910 },
-    { id: 'border', x: 2088, y: 2190 },
+    { id: 'snake', x: 1996, y: 1236 },
+    { id: 'warren', x: 2195, y: 895 },
+    { id: 'marshall', x: 1515, y: 1125 },
+    { id: 'northeast', x: 2480, y: 710 },
+    { id: 'garden', x: 1720, y: 2255 },
+    { id: 'miramar', x: 2800, y: 1970 },
+    { id: 'mesa', x: 3270, y: 1910 },
+    { id: 'border', x: 3388, y: 2190 },
+    { id: 'aquarium', x: 580, y: 3000 },
+    { id: 'pier', x: 265, y: 3090 },
+    { id: 'canyon', x: 970, y: 2760 },
   ],
   DEN_RADIUS: 7,
   MOVE_MIN_SATIETY: 50,    // 饱腹值到多少才能搬家
@@ -222,7 +225,8 @@ const CONFIG = {
   MINIMAP_WIDTH: 200,        // 小地图宽度,像素
   MAP_PLACES: ['Geisel Library', 'Price Center', 'RIMAC Arena', 'Sun God Lawn', 'Center Hall', 'Mandeville Center',
                'Jacobs Hall', 'Pepper Canyon Hall', 'Mandell Weiss Theatre', 'Open Space Preserve',
-               'One Miramar Street', 'Nuevo West', 'Nuevo East', 'Mesa Nueva', 'Central Mesa Apartments', 'South Mesa Apartments'],  // 大地图上写名字的地方
+               'One Miramar Street', 'Nuevo West', 'Nuevo East', 'Mesa Nueva', 'Central Mesa Apartments', 'South Mesa Apartments',
+               'Scripps Institution of Oceanography', 'Birch Aquarium', 'Scripps Pier', 'Coast Apartments'],  // 大地图上写名字的地方
 
   // 探索:走到过多近算探索过,米。探索积分 = 探索过的地方占整个校园(走得到的地方)的百分比
   EXPLORE_DISTANCE: 40,
@@ -234,6 +238,8 @@ const CONFIG = {
   // 颜色
   COLORS: {
     ground: '#d9cfb4',
+    sand: '#ecdcaa',
+    sea: '#5b93b5',
     grass: '#a9c97f',
     wood: '#7fa862',
     // 学院底色(半透明,盖在地面和绿地上)

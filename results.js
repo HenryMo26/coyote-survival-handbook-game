@@ -23,6 +23,7 @@ nameInput.addEventListener('keydown', e => {
 });
 
 const RULES = 2;   // 难度的叫法:v0.4 起有普通;更早的成绩没有这个标记,那时的 hard 就是现在的 normal
+const OLD_VERSION = '≤ v0.5';   // 从 v0.6 起成绩才记版本;更早的用旧地图,没有 Scripps
 let waiting = store.get('coyote-waiting', []).map(r => r.rules === RULES ? r : { ...r, difficulty: r.difficulty === 'hard' ? 'normal' : r.difficulty, rules: RULES });   // 还没传上去的成绩
 let board = null;                                 // { generation, explored, status },结束画面或排行榜显示的两种前 20 名;explored 为 null 表示表格还不支持
 let boardBy = 'generation';                       // 现在看哪一种排名
@@ -39,7 +40,7 @@ function recordResult() {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
     name: nameInput.value, generation: state.generation, seconds: Math.round(state.lived),
     difficulty: state.difficulty, packs: state.packs ? 'on' : 'off', start: startDen.id, cause: state.cause, explored: explored(),
-    device: touch ? 'phone' : 'computer', rules: RULES,
+    device: touch ? 'phone' : 'computer', version: VERSION, rules: RULES,
   };
   // 每种难度的两种排名各留前 50,免得只会探索的成绩被挤掉
   const all = [...store.get('coyote-results-2', []), lastGame], keep = new Set();
@@ -124,11 +125,12 @@ function showBoard() {
     b.textContent = T.boardOrder[b.dataset.board];
     b.setAttribute('aria-pressed', b.dataset.board === boardBy);
   }
-  document.getElementById('boardColumns').replaceChildren(...T.boardColumns.map(text => {
+  document.getElementById('boardColumns').replaceChildren(...T.boardColumns.filter((_, i) => !small || i !== 4).map(text => {
     const cell = document.createElement('th');
     cell.textContent = text;
     return cell;
   }));
+  document.getElementById('boardNote').textContent = rows.some(r => !r.version) ? T.oldVersion(OLD_VERSION) : '';
   const body = document.getElementById('boardRows');
   body.replaceChildren(...rows.map((r, i) => {
     const row = document.createElement('tr');
@@ -136,7 +138,9 @@ function showBoard() {
     const start = Object.hasOwn(T.dens, r.start) ? T.dens[r.start][0] : '–';   // 旧成绩可能没有出生点或探索积分
     const share = r.explored > 0 ? T.percent(Number(r.explored)) : '–';
     const device = Object.hasOwn(T.devices, r.device) ? T.devices[r.device] : '–';   // v0.5 和更早的成绩没有记
-    for (const text of [i + 1, r.name, start, device, r.generation, share]) {
+    const version = r.version || OLD_VERSION;
+    const played = small ? [device + '\n' + version] : [device, version];   // 手机上窄,版本写在设备下面
+    for (const text of [i + 1, r.name, start, ...played, r.generation, share]) {
       const cell = document.createElement('td');
       cell.textContent = text;   // 名字是别人写的,只当文字显示
       row.append(cell);

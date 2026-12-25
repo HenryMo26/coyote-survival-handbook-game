@@ -159,6 +159,8 @@ function makeShape(rings, extra) {
 const buildings = MAP_DATA.buildings.map(b => makeShape(b));
 const greens = MAP_DATA.greens.map(g => Object.assign(makeShape(g.rings), { color: C[g.kind] }));
 const plazas = MAP_DATA.plazas.map(p => makeShape(p));
+const sands = MAP_DATA.sands.map(p => makeShape(p));
+const sea = makeShape([MAP_DATA.sea]);
 const lines = MAP_DATA.roads.map(r => makeShape([r.pts], { width: r.width, isPath: r.path, bridge: r.bridge }));
 const paths = lines.filter(l => l.isPath);
 const roads = lines.filter(l => !l.isPath);
@@ -1017,6 +1019,9 @@ resize();
 
 // 不会动的部分:地面、学院底色、道路、建筑、地标。小地图和大地图也用它
 function drawWorld(visible) {
+  if (visible(sea)) { ctx.fillStyle = C.sea; ctx.fill(sea.path); }
+  ctx.fillStyle = C.sand;
+  for (const p of sands) if (visible(p)) ctx.fill(p.path, 'evenodd');
   for (const g of greens) if (visible(g)) { ctx.fillStyle = g.color; ctx.fill(g.path, 'evenodd'); }
   for (const c of colleges) if (visible(c)) { ctx.fillStyle = C.colleges[c.id]; ctx.fill(c.path); }
   ctx.fillStyle = C.path;
@@ -1058,6 +1063,12 @@ function draw() {
 
   ctx.fillStyle = C.outside;
   ctx.fill(outside, 'evenodd');
+  if (visible(sea)) {   // 边界外的海不变暗
+    ctx.save();
+    ctx.clip(outside, 'evenodd');
+    ctx.fillStyle = C.sea; ctx.fill(sea.path);
+    ctx.restore();
+  }
   ctx.strokeStyle = C.boundary; ctx.lineWidth = 1;
   ctx.stroke(boundary);
 
@@ -1558,6 +1569,7 @@ function fitMap(map, width) {
   const main = ctx;
   ctx = map.base.getContext('2d');
   ctx.scale(scale * dpr, scale * dpr);
+  ctx.fillStyle = C.sea; ctx.fill(sea.path);
   ctx.save();
   ctx.clip(boundary);
   ctx.fillStyle = C.ground; ctx.fillRect(0, 0, MAP_DATA.width, MAP_DATA.height);
@@ -1640,7 +1652,8 @@ function drawBigMap() {
     if (picking ? packsOn() : state.packs) for (const p of CONFIG.PACKS) write(T.packNames[p.id], ...at(p), '700 11px', C.territoryEdge);
     for (const name of CONFIG.MAP_PLACES) {
       const p = placeNamed(name);
-      if (p) write(name, ...at({ x: p.at[0][0], y: p.at[0][1] }), '500 10.5px', '#3b2f27');
+      const [x, y] = p?.at ? p.at[0] : p ? [(p.pts[0] + p.pts.at(-2)) / 2, (p.pts[1] + p.pts.at(-1)) / 2] : [];   // 码头是一条线,写在中间
+      if (p) write(name, ...at({ x, y }), '500 10.5px', '#3b2f27');
     }
   }, picking);
   document.getElementById('mapFound').textContent = T.mapFound(bins.filter(b => b.seen).length, bins.length);
