@@ -119,7 +119,7 @@
   #board td { padding: 2px 6px; white-space: nowrap; }
   #board td:nth-child(2) { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #board th { padding: 2px 6px; font-weight: 400; font-size: 13px; text-align: left; white-space: nowrap; }
-  #board :is(td, th):nth-child(n+4) { text-align: right; }
+  #board :is(td, th):nth-child(n+5) { text-align: right; }
   #boardHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   :is(#over, #ranking) #board .pick { font-size: 14px; }
   :is(#over, #ranking) #board .pick button { padding: 4px 12px; font-size: 14px; }
@@ -187,6 +187,9 @@
     .small #hud > div:first-child { grid-column: 1 / -1; }
   }
   @media (orientation: portrait) {
+    .small #over #board { padding: 10px; }
+    .small #board :is(td, th) { padding: 3px; font-size: 12px; }
+    .small #board td:nth-child(2) { max-width: 66px; }
     .small #hud { top: 54px; }
     .small #mapCard { flex-direction: column; overflow: auto; }
     .small #bigmap { flex: none; margin: 0 auto; }
@@ -294,7 +297,7 @@ const STRINGS = {
     caught: 'You were caught',
     bitten: 'A rival pack killed you',
     total: (n, difficulty, packs) => `Your coyote family lasted ${n} generation${n === 1 ? '' : 's'} on ${difficulty}${packs ? ' with rival packs' : ''}`,
-    journey: (start, n, distance) => `Started at: ${start}. Explored ${n.toFixed(1)}% of campus. Traveled ${distance}`,
+    journey: (start, n, distance, device) => `Started at: ${start}. Explored ${n.toFixed(1)}% of campus. Traveled ${distance}. Device: ${device}`,
     walked: 'Traveled',
     distance: m => m < 1000 ? `${Math.floor(m)} m` : `${(Math.floor(m / 10) / 100).toFixed(2)} km`,
     explored: 'Explored',
@@ -303,8 +306,9 @@ const STRINGS = {
     nameLabel: 'Your name',
     nameHint: 'Other players will see it. A nickname is fine.',
     nameError: 'Enter a name to start.',
-    boardTitle: (difficulty, online) => `${online ? 'Top 10' : 'Top 10 on this device'}: ${difficulty}`,
-    boardColumns: ['', 'Name', 'Started at', 'Generations', 'Explored'],
+    boardTitle: (difficulty, online) => `${online ? 'Top 20' : 'Top 20 on this device'}: ${difficulty}`,
+    boardColumns: ['', 'Name', 'Started at', 'Device', 'Generations', 'Explored'],
+    devices: { phone: 'Phone', computer: 'Computer' },
     boardBy: 'Rank by',
     boardOrder: { generation: 'Generations', explored: 'Exploration' },
     boardStatus: { sending: 'Sending your result…', online: '', failed: 'Could not connect. Your result will be sent next time.', local: 'Results are saved on this device only.', loading: 'Loading…', offline: 'Could not connect. These are the results on this device.', empty: 'No results yet.' },
@@ -379,6 +383,7 @@ const STRINGS = {
     act: 'Action',
     spaceWord: text => text,
     touch: {   // 手机和平板上换成这些说法
+      boardColumns: ['', 'Name', 'Started at', 'Device', 'Gen.', 'Explored'],
       spaceWord: text => text.replace(/Space/g, 'Action'),
       pupReady: 'Hold Action in the den',
       moveReady: 'Hold Action to move here',
@@ -425,7 +430,7 @@ const STRINGS = {
     caught: '被抓住了',
     bitten: '被敌对族群咬死了',
     total: (n, difficulty, packs) => `郊狼家族延续了 ${n} 代（${difficulty}${packs ? '，有敌对族群' : ''}）`,
-    journey: (start, n, distance) => `出生点：${start}，探索了校园的 ${n.toFixed(1)}%，走了 ${distance}`,
+    journey: (start, n, distance, device) => `出生点：${start}，探索了校园的 ${n.toFixed(1)}%，走了 ${distance}，用${device}玩`,
     walked: '移动距离',
     distance: m => m < 1000 ? `${Math.floor(m)} 米` : `${(Math.floor(m / 10) / 100).toFixed(2)} 公里`,
     explored: '已探索',
@@ -434,8 +439,9 @@ const STRINGS = {
     nameLabel: '你的名字',
     nameHint: '其他玩家会看到，用昵称就好。',
     nameError: '先填名字才能开始。',
-    boardTitle: (difficulty, online) => `${online ? '前 10 名' : '这台设备上的前 10 名'}（${difficulty}）`,
-    boardColumns: ['', '名字', '出生点', '代数', '已探索'],
+    boardTitle: (difficulty, online) => `${online ? '前 20 名' : '这台设备上的前 20 名'}（${difficulty}）`,
+    boardColumns: ['', '名字', '出生点', '设备', '代数', '已探索'],
+    devices: { phone: '手机', computer: '电脑' },
     boardBy: '排名按',
     boardOrder: { generation: '代数', explored: '探索' },
     boardStatus: { sending: '正在上传成绩……', online: '', failed: '没有连上网，成绩下次再传。', local: '成绩只存在这台设备上。', loading: '正在读取……', offline: '没有连上网，这里是这台设备上的成绩。', empty: '还没有成绩。' },
@@ -524,11 +530,12 @@ const STRINGS = {
 </script>
 <script>
 // 三种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.5';   // 显示在开始页;每次发布前改成新的版本号
+const VERSION = 'v0.5.1';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off');困难一定开
 const DIFFICULTIES = {
   easy: {
+    MAX_AGE: 300,               // 活多久会老死
     HUNGER_PER_SECOND: 0.5,     // 饱腹值每秒下降多少(第一代)
     STAMINA_MAX: 24,            // 精力满时能连续冲刺多少秒
     STAMINA_RECOVERY: 1,        // 不冲刺时,每秒恢复几秒的冲刺
@@ -547,6 +554,7 @@ const DIFFICULTIES = {
     PACKS_ALWAYS: false,        // 敌对族群是不是一定开着,不能关
   },
   normal: {
+    MAX_AGE: 240,
     HUNGER_PER_SECOND: 1,
     STAMINA_MAX: 12,
     STAMINA_RECOVERY: 0.5,
@@ -565,6 +573,7 @@ const DIFFICULTIES = {
     PACKS_ALWAYS: false,
   },
   hard: {                       // 猎物跟普通一样,其他都更难
+    MAX_AGE: 180,
     HUNGER_PER_SECOND: 1.15,
     STAMINA_MAX: 8,
     STAMINA_RECOVERY: 0.25,
@@ -599,7 +608,6 @@ const CONFIG = {
   SATIETY_MAX: 100,        // 上限,也是开局的值
   SPRINT_HUNGER_MULTIPLIER: 2,  // 冲刺时下降速度 × 这个数
   STAMINA_RESTART: 0.17,   // 精力用光后,恢复到上限的多少才能再冲刺
-  MAX_AGE: 300,            // 活多久会老死
 
   // 伴侣(先遇到一只独行的郊狼,结伴后才能生幼崽)
   MATE_HOLD_TIME: 2,       // 在它旁边按住空格多久
@@ -1179,7 +1187,7 @@ function showOver() {
   if (!state.over) return;
   document.getElementById('cause').textContent = T[state.cause];
   document.getElementById('total').textContent = T.total(state.generation, T.difficulties[state.difficulty], state.packs);
-  document.getElementById('journey').textContent = T.journey(T.dens[startDen.id][0], explored(), T.distance(state.walked));
+  document.getElementById('journey').textContent = T.journey(T.dens[startDen.id][0], explored(), T.distance(state.walked), T.devices[touch ? 'phone' : 'computer']);
   showBoard();
   document.getElementById('over').hidden = false;
 }
@@ -2514,21 +2522,22 @@ nameInput.addEventListener('keydown', e => {
 
 const RULES = 2;   // 难度的叫法:v0.4 起有普通;更早的成绩没有这个标记,那时的 hard 就是现在的 normal
 let waiting = store.get('coyote-waiting', []).map(r => r.rules === RULES ? r : { ...r, difficulty: r.difficulty === 'hard' ? 'normal' : r.difficulty, rules: RULES });   // 还没传上去的成绩
-let board = null;                                 // { generation, explored, status },结束画面或排行榜显示的两种前 10 名;explored 为 null 表示表格还不支持
+let board = null;                                 // { generation, explored, status },结束画面或排行榜显示的两种前 20 名;explored 为 null 表示表格还不支持
 let boardBy = 'generation';                       // 现在看哪一种排名
 let boardLevel = null;                            // 看的是哪种难度
 let ranking = false;                              // 正在从开始页看排行榜
 let lastGame = null;                              // 刚结束的这一局
 const byBest = (a, b) => b.generation - a.generation || b.seconds - a.seconds;
 const byExplored = (a, b) => (b.explored || 0) - (a.explored || 0) || byBest(a, b);
-const localTop = (level, order) => store.get('coyote-results-2', []).filter(r => r.difficulty === level && (order === byBest || r.explored > 0)).sort(order).slice(0, 10);
+const localTop = (level, order) => store.get('coyote-results-2', []).filter(r => r.difficulty === level && (order === byBest || r.explored > 0)).sort(order).slice(0, 20);
 const localBoard = (level, status) => ({ generation: localTop(level, byBest), explored: localTop(level, byExplored), status });
 
 function recordResult() {
   lastGame = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
     name: nameInput.value, generation: state.generation, seconds: Math.round(state.lived),
-    difficulty: state.difficulty, packs: state.packs ? 'on' : 'off', start: startDen.id, cause: state.cause, explored: explored(), rules: RULES,
+    difficulty: state.difficulty, packs: state.packs ? 'on' : 'off', start: startDen.id, cause: state.cause, explored: explored(),
+    device: touch ? 'phone' : 'computer', rules: RULES,
   };
   // 每种难度的两种排名各留前 50,免得只会探索的成绩被挤掉
   const all = [...store.get('coyote-results-2', []), lastGame], keep = new Set();
@@ -2624,7 +2633,8 @@ function showBoard() {
     if (lastGame && r.id === lastGame.id) row.className = 'mine';
     const start = Object.hasOwn(T.dens, r.start) ? T.dens[r.start][0] : '–';   // 旧成绩可能没有出生点或探索积分
     const share = r.explored > 0 ? T.percent(Number(r.explored)) : '–';
-    for (const text of [i + 1, r.name, start, r.generation, share]) {
+    const device = Object.hasOwn(T.devices, r.device) ? T.devices[r.device] : '–';   // v0.5 和更早的成绩没有记
+    for (const text of [i + 1, r.name, start, device, r.generation, share]) {
       const cell = document.createElement('td');
       cell.textContent = text;   // 名字是别人写的,只当文字显示
       row.append(cell);

@@ -360,7 +360,7 @@ function showOver() {
   if (!state.over) return;
   document.getElementById('cause').textContent = T[state.cause];
   document.getElementById('total').textContent = T.total(state.generation, T.difficulties[state.difficulty], state.packs);
-  document.getElementById('journey').textContent = T.journey(T.dens[startDen.id][0], explored(), T.distance(state.walked));
+  document.getElementById('journey').textContent = T.journey(T.dens[startDen.id][0], explored(), T.distance(state.walked), T.devices[touch ? 'phone' : 'computer']);
   showBoard();
   document.getElementById('over').hidden = false;
 }
