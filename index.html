@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coyote Survival Handbook</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #3a3f44; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #credit { position: fixed; right: 0; bottom: 0; padding: 3px 8px; background: rgba(255,255,255,.85);
+            font: 12px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; color: #333; }
+  #hud { position: fixed; left: 12px; top: 12px; padding: 8px 14px; border-radius: 6px; background: rgba(255,255,255,.88);
+         font: 18px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; color: #222; font-variant-numeric: tabular-nums; }
+  #hud { min-width: 190px; max-width: 340px; }
+  #hud b { font-weight: 600; }
+  #college { font-size: 15px; color: #444; }
+  #swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1px solid rgba(0,0,0,.35); border-radius: 3px; vertical-align: -1px; }
+  #intro { position: fixed; inset: 0; box-sizing: border-box; padding: 52px 16px 28px; display: flex; background: rgba(20,22,25,.6);
+           font: 15px/1.45 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; color: #2b2520; }
+  #intro[hidden], #help[hidden] { display: none; }
+  #card { margin: auto; box-sizing: border-box; width: 100%; max-width: 1180px; max-height: 100%; overflow: auto; padding: 14px 28px 0; border-radius: 10px; background: #fbf7ea; }
+  #card h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+  #card h2 { margin: 0 0 6px; font-size: 16px; color: #8a4f17; }
+  #card p, #card ul, #card dl, #card dd { margin: 0; padding: 0; }
+  #tagline { padding: 4px 0 10px !important; font-size: 15.5px; }
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 32px; }
+  #card .second { margin-top: 8px; }
+  #card .rules { padding-left: 18px; }
+  #card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: baseline; }
+  kbd { display: inline-block; padding: 1px 8px; border: 1px solid #b9ad94; border-bottom-width: 3px; border-radius: 5px; background: #fff; font: inherit; font-weight: 600; white-space: nowrap; }
+  #card header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; }
+  .icons { list-style: none; }
+  .icons li { display: flex; gap: 12px; align-items: center; padding: 1px 0; }
+  .icons canvas { flex: none; width: 56px; height: 40px; border-radius: 6px; background: #a9c97f; }
+  .icons p { font-size: 14px; }
+  #cardFoot { position: sticky; bottom: 0; padding: 8px 0 12px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 28px; background: #fbf7ea; }
+  #start { padding: 10px 44px; border: 0; border-radius: 6px; background: #ffd34d; color: #222; font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; }
+  @media (max-width: 720px) { .columns { grid-template-columns: 1fr; } }
+  #legend { position: fixed; left: 12px; bottom: 12px; border-radius: 6px; background: rgba(255,255,255,.88); color: #222;
+            font: 13px/1.3 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #legendToggle { display: block; width: 100%; padding: 6px 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+  .key { list-style: none; margin: 0; padding: 0; }
+  .key li { display: flex; align-items: center; gap: 7px; }
+  .key canvas { flex: none; width: 34px; height: 24px; border-radius: 4px; background: #a9c97f; }
+  #legendList { display: grid; grid-template-columns: auto auto; gap: 4px 14px; padding: 0 10px 9px; }
+  #legendList[hidden], #map[hidden] { display: none; }
+  #minimap { position: fixed; right: 12px; bottom: 32px; border-radius: 6px; background: rgba(58,63,68,.8); cursor: pointer; }
+  #map { position: fixed; inset: 0; display: flex; background: rgba(20,22,25,.6); font: 15px/1.45 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; color: #2b2520; }
+  #mapCard { margin: auto; display: flex; gap: 20px; padding: 14px; border-radius: 10px; background: #fbf7ea; }
+  #bigmap { display: block; border-radius: 6px; background: #4a5056; }
+  #mapSide { width: 200px; }
+  #mapSide[hidden], #pickSide[hidden] { display: none; }
+  #pickSide { width: 270px; }
+  #pickSide #denRandom { flex: 1; }
+  #pickSide h2 { margin: 4px 0 6px; font-size: 22px; }
+  #pickSide p { margin: 0 0 10px; }
+  #pickSide button { display: block; box-sizing: border-box; width: 100%; padding: 8px 12px; border: 1px solid #b9ad94; border-radius: 6px; background: #fff; color: #222; font: inherit; cursor: pointer; }
+  #pickSide label { font-weight: 600; }
+  #playerName { display: block; box-sizing: border-box; width: 100%; margin: 4px 0; padding: 7px 10px; border: 1px solid #b9ad94; border-radius: 6px; background: #fff; color: #222; font: inherit; font-size: 17px; }
+  #pickSide #nameHint { margin-bottom: 8px; font-size: 13px; color: #5d5346; }
+  #pickSide #nameError { margin: -4px 0 8px; font-size: 14px; font-weight: 600; color: #b3261e; }
+  #pickButtons { display: flex; gap: 8px; }
+  #pickSide #denList button { padding: 5px 12px; }
+  #denList button { margin-bottom: 5px; text-align: left; }
+  #denList button[aria-pressed="true"] { background: #8a4f17; color: #fff; font-weight: 600; }
+  #denInfo { min-height: 66px; padding-top: 6px; }
+  #pickSide #denStart { flex: 2; border-color: #ffd34d; background: #ffd34d; font-size: 18px; font-weight: 600; }
+  .picking #bigmap { cursor: pointer; }
+  #mapSide h2 { margin: 4px 0 12px; font-size: 22px; }
+  #mapSide li { margin-bottom: 8px; }
+  #mapSide b { display: block; margin-top: 14px; }
+  #mapSide p { margin: 8px 0 0; }
+  #tools { position: fixed; right: 12px; top: 12px; display: flex; gap: 8px; }
+  #help { width: 32px; border: 0; border-radius: 6px; background: rgba(255,255,255,.88); color: #222; font: 700 16px system-ui, sans-serif; cursor: pointer; }
+  #language { display: flex; border-radius: 6px; overflow: hidden; }
+  #language button { padding: 6px 12px; border: 0; background: rgba(255,255,255,.88); color: #222; cursor: pointer;
+                     font: 14px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #language button[aria-pressed="true"] { background: #ffd34d; font-weight: 600; }
+  #staminaRow { display: flex; align-items: center; gap: 8px; }
+  #staminaBar { flex: 1; height: 10px; border-radius: 5px; overflow: hidden; background: rgba(0,0,0,.15); }
+  #stamina { display: block; height: 100%; }
+  .no-packs li.packs { display: none; }
+  #title { position: fixed; inset: 0; background: #101430; color: #fff; font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #title[hidden] { display: none; }
+  #creator { position: absolute; left: 6vw; bottom: 36px; margin: 0; font-size: 17px; }
+  #titleText { position: absolute; left: 6vw; top: 11vh; width: min(560px, 88vw); }
+  #titleText h1 { margin: 0; font-size: clamp(36px, min(5.6vw, 10vh), 76px); line-height: 1.04; font-weight: 800; text-wrap: balance; color: #ffd34d; }
+  #titleText p { margin: 2.4vh 0 3vh; font-size: clamp(18px, min(2vw, 3.6vh), 26px); line-height: 1.4; }
+  #titleText b { font-size: 1.35em; }
+  #titleStart { padding: 12px 44px; border: 0; border-radius: 8px; background: #ffd34d; color: #2b2520; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+  #titleStart:hover { background: #ffe08a; }
+  #titleStart:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .pick { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+  .pick[hidden] { display: none; }
+  .pick div { display: flex; border: 1px solid #b9ad94; border-radius: 6px; overflow: hidden; }
+  #intro .pick button, #over .pick button { padding: 8px 20px; border: 0; border-radius: 0; background: #fff; color: #222; font: inherit; cursor: pointer; }
+  #intro .pick button[aria-pressed="true"], #over .pick button[aria-pressed="true"] { background: #8a4f17; color: #fff; font-weight: 600; }
+  #over { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; box-sizing: border-box; padding: 52px 0 28px;
+          background: rgba(20,22,25,.7); color: #fff; font: 32px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #over[hidden] { display: none; }
+  #over button { font: inherit; font-size: 20px; padding: 10px 28px; border: 0; border-radius: 6px; background: #ffd34d; color: #222; cursor: pointer; }
+  #board { box-sizing: border-box; width: min(440px, 92vw); min-height: 0; overflow: auto; padding: 10px 16px; border-radius: 8px; background: #fbf7ea; color: #2b2520; font-size: 15px; line-height: 1.4; }
+  #board b { font-size: 16px; }
+  #board table { width: 100%; margin-top: 4px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #board td { padding: 2px 6px; white-space: nowrap; }
+  #board td:nth-child(2) { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #board td:nth-child(4) { text-align: right; }
+  #board .mine { background: #ffd34d; font-weight: 600; }
+  #board p { margin: 4px 0 0; font-size: 13px; }
+  #board p:empty { display: none; }
+  #credit a { color: #14507a; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div><span data-text="place"></span> <b id="place"></b></div>
+  <div id="college"><i id="swatch"></i><span id="collegeName"></span></div>
+  <div><span data-text="satiety"></span> <b id="satiety"></b></div>
+  <div><span data-text="tolerance"></span> <b id="tolerance"></b></div>
+  <div id="staminaRow"><span data-text="stamina"></span> <div id="staminaBar"><i id="stamina"></i></div></div>
+  <div><span data-text="time"></span> <b id="time"></b></div>
+  <div><span data-text="age"></span> <b id="age"></b></div>
+  <div id="generation"></div>
+  <div><span data-text="pup"></span> <b id="pup"></b></div>
+</div>
+<div id="legend"><button id="legendToggle" aria-expanded="true"><span data-text="legendTitle"></span> <span id="legendMark"></span></button>
+  <ul id="legendList" class="key"><li><canvas data-icon="coyote"></canvas><span data-icon-name="coyote"></span></li><li><canvas data-icon="mate"></canvas><span data-icon-name="mate"></span></li><li><canvas data-icon="den"></canvas><span data-icon-name="den"></span></li><li><canvas data-icon="spot"></canvas><span data-icon-name="spot"></span></li><li><canvas data-icon="pup"></canvas><span data-icon-name="pup"></span></li><li><canvas data-icon="arrow"></canvas><span data-icon-name="arrow"></span></li><li><canvas data-icon="rabbit"></canvas><span data-icon-name="rabbit"></span></li><li><canvas data-icon="bin"></canvas><span data-icon-name="bin"></span></li><li><canvas data-icon="binEmpty"></canvas><span data-icon-name="binEmpty"></span></li><li><canvas data-icon="dog"></canvas><span data-icon-name="dog"></span></li><li><canvas data-icon="person"></canvas><span data-icon-name="person"></span></li><li><canvas data-icon="chaser"></canvas><span data-icon-name="chaser"></span></li><li class="packs"><canvas data-icon="rival"></canvas><span data-icon-name="rival"></span></li></ul></div>
+<canvas id="minimap"></canvas>
+<div id="over" hidden><div id="cause"></div><div id="total"></div><div class="pick"><span data-text="difficulty"></span><div><button data-difficulty="easy"></button><button data-difficulty="hard"></button></div></div><div class="pick"><span data-text="packs"></span><div><button data-packs="on"></button><button data-packs="off"></button></div></div><button id="restart" data-text="restart"></button><div id="board"><b id="boardTitle"></b><table><tbody id="boardRows"></tbody></table><p id="boardStatus" role="status"></p></div></div>
+<div id="map" role="dialog" aria-modal="true" aria-labelledby="mapTitle" hidden>
+  <div id="mapCard"><canvas id="bigmap"></canvas>
+    <div id="mapSide"><h2 id="mapTitle" data-text="mapTitle"></h2>
+      <ul class="key"><li><canvas data-icon="mapYou"></canvas><span data-icon-name="coyote"></span></li><li><canvas data-icon="mapMate"></canvas><span data-icon-name="mapMate"></span></li><li><canvas data-icon="den"></canvas><span data-icon-name="den"></span></li><li><canvas data-icon="spot"></canvas><span data-icon-name="spot"></span></li><li><canvas data-icon="bin"></canvas><span data-icon-name="bin"></span></li><li><canvas data-icon="binEmpty"></canvas><span data-icon-name="binEmpty"></span></li><li class="packs"><canvas data-icon="territory"></canvas><span data-icon-name="territory"></span></li></ul>
+      <b id="mapFound"></b><p data-text="mapNote"></p><p data-text="mapHint"></p></div>
+    <div id="pickSide" hidden><label for="playerName" data-text="nameLabel"></label><input id="playerName" maxlength="20" autocomplete="nickname" aria-describedby="nameHint nameError"><p id="nameHint" data-text="nameHint"></p><p id="nameError" role="alert" data-text="nameError" hidden></p><h2 data-text="pickTitle"></h2><p data-text="pickHint"></p>
+      <div id="denList"></div><p id="denInfo" aria-live="polite"></p>
+      <div id="pickButtons"><button id="denStart" data-text="pickStart"></button><button id="denRandom" data-text="pickRandom"></button></div></div></div>
+</div>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div id="card">
+    <header><h1 id="introTitle" data-text="title"></h1>
+    <p id="tagline" data-text="tagline"></p></header>
+    <div class="columns">
+      <section><h2 data-text="rulesTitle"></h2>
+        <ul class="rules"><li data-text="ruleHunger"></li><li><span data-text="ruleAge"></span> <span data-text="ruleGeneration"></span></li><li data-text="rulePup"></li><li data-text="ruleTime"></li></ul></section>
+      <section><h2 data-text="controlsTitle"></h2>
+        <dl><dt><kbd data-text="keyArrows"></kbd></dt><dd data-text="doArrows"></dd><dt><kbd data-text="keyShift"></kbd></dt><dd data-text="doShift"></dd><dt><kbd data-text="keySpace"></kbd></dt><dd data-text="doSpace"></dd><dt><kbd data-text="keyTab"></kbd></dt><dd data-text="doTab"></dd></dl></section>
+      <section><h2 data-text="foodTitle"></h2><ul class="icons"><li><canvas data-icon="rabbit"></canvas><div><b data-icon-name="rabbit"></b><p data-icon-info="rabbit"></p></div></li><li><canvas data-icon="bin"></canvas><div><b data-icon-name="bin"></b><p data-icon-info="bin"></p></div></li><li><canvas data-icon="binEmpty"></canvas><div><b data-icon-name="binEmpty"></b><p data-icon-info="binEmpty"></p></div></li><li><canvas data-icon="dog"></canvas><div><b data-icon-name="dog"></b><p data-icon-info="dog"></p></div></li></ul>
+        <h2 class="second" data-text="dangerTitle"></h2><ul class="icons"><li><canvas data-icon="person"></canvas><div><b data-icon-name="person"></b><p data-icon-info="person"></p></div></li><li><canvas data-icon="chaser"></canvas><div><b data-icon-name="chaser"></b><p data-icon-info="chaser"></p></div></li><li><canvas data-icon="rival"></canvas><div><b data-icon-name="rival"></b><p data-icon-info="rival"></p></div></li></ul></section>
+      <section><h2 data-text="homeTitle"></h2><ul class="icons"><li><canvas data-icon="coyote"></canvas><div><b data-icon-name="coyote"></b><p data-icon-info="coyote"></p></div></li><li><canvas data-icon="mate"></canvas><div><b data-icon-name="mate"></b><p data-icon-info="mate"></p></div></li><li><canvas data-icon="den"></canvas><div><b data-icon-name="den"></b><p data-icon-info="den"></p></div></li><li><canvas data-icon="spot"></canvas><div><b data-icon-name="spot"></b><p data-icon-info="spot"></p></div></li><li><canvas data-icon="pup"></canvas><div><b data-icon-name="pup"></b><p data-icon-info="pup"></p></div></li><li><canvas data-icon="arrow"></canvas><div><b data-icon-name="arrow"></b><p data-icon-info="arrow"></p></div></li></ul></section>
+    </div>
+    <div id="cardFoot"><div class="pick"><span data-text="difficulty"></span><div><button data-difficulty="easy"></button><button data-difficulty="hard"></button></div></div><div class="pick"><span data-text="packs"></span><div><button data-packs="on"></button><button data-packs="off"></button></div></div><button id="start"></button></div>
+  </div>
+</div>
+<div id="title">
+  <canvas id="titleScene" aria-hidden="true"></canvas>
+  <div id="titleText"><h1 data-text="title"></h1><p><span data-text="hook1"></span><br><b data-text="hook2"></b></p><button id="titleStart" data-text="titleStart"></button></div>
+  <p id="creator" data-text="creator"></p>
+</div>
+<div id="tools"><button id="help">?</button><div id="language"><button data-language="en">English</button><button data-language="zh">简体中文</button></div></div>
+<div id="credit"><span data-text="creditBefore"></span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a><span data-text="creditAfter"></span></div>
+<script src="strings.js"></script>
+<script src="config.js"></script>
+<script src="map-data.js"></script>
+<script src="game.js"></script>
+<script src="results.js"></script>
+<script src="title.js"></script>
+</body>
+</html>
