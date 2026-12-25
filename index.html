@@ -432,7 +432,7 @@ const STRINGS = {
 </script>
 <script>
 // 三种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.4.1';   // 显示在开始页;每次发布前改成新的版本号
+const VERSION = 'v0.4.2';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off');困难一定开
 const DIFFICULTIES = {
@@ -450,6 +450,8 @@ const DIFFICULTIES = {
       { below: 60, count: 1 },
     ],
     BIN_RESET: 60,              // 垃圾桶翻过后多久恢复
+    BIN_TOLERANCE: 3,           // 翻一次垃圾桶扣多少容忍度
+    PERSON_NEAR_TOLERANCE: 1,   // 离行人太近时每秒扣多少(不管几个行人)
     PACKS_ALWAYS: false,        // 敌对族群是不是一定开着,不能关
   },
   normal: {
@@ -466,10 +468,12 @@ const DIFFICULTIES = {
       { below: 60, count: 1 },
     ],
     BIN_RESET: 60,
+    BIN_TOLERANCE: 3,
+    PERSON_NEAR_TOLERANCE: 1,
     PACKS_ALWAYS: false,
   },
-  hard: {                       // 饥饿和猎物跟普通一样,但人更危险,精力和垃圾桶更少
-    HUNGER_PER_SECOND: 1,
+  hard: {                       // 猎物跟普通一样,其他都更难
+    HUNGER_PER_SECOND: 1.15,
     STAMINA_MAX: 8,
     STAMINA_RECOVERY: 0.25,
     RABBIT_SPEED: 30,
@@ -478,10 +482,14 @@ const DIFFICULTIES = {
     OWNER_SPEED: 31.4,
     CHASER_SPEED: 31.4,
     CHASER_LEVELS: [
-      { below: 30, count: 3 },
       { below: 80, count: 1 },
+      { below: 60, count: 2 },
+      { below: 40, count: 3 },
+      { below: 20, count: 4 },
     ],
     BIN_RESET: 120,
+    BIN_TOLERANCE: 6,
+    PERSON_NEAR_TOLERANCE: 2,
     PACKS_ALWAYS: true,
   },
 };
@@ -551,14 +559,12 @@ const CONFIG = {
 
   // 垃圾桶
   BIN_FOOD: 20,
-  BIN_TOLERANCE: 3,        // 翻一次扣多少容忍度
 
   // 人类容忍度
   TOLERANCE_MAX: 100,      // 上限,也是开局的值
   TOLERANCE_PER_GENERATION: 25,  // 换代时加多少
   PERSON_NEAR_DISTANCE: 12,      // 夜里离行人多近算“太近”
   PERSON_NEAR_DISTANCE_DAY: 18,  // 白天更容易被看见
-  PERSON_NEAR_TOLERANCE: 1,      // 太近时每秒扣多少(不管几个行人)
 
   // 时间:一天有多长、几点开局、白天从几点到几点
   DAY_LENGTH: 150,         // 游戏里一天是多少秒(每只郊狼活 300 秒,正好两天)
