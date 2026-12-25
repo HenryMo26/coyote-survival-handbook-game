@@ -87,14 +87,26 @@
   #titleText h1 { margin: 0; font-size: clamp(36px, min(5.6vw, 10vh), 76px); line-height: 1.04; font-weight: 800; text-wrap: balance; color: #ffd34d; }
   #titleText p { margin: 2.4vh 0 3vh; font-size: clamp(18px, min(2vw, 3.6vh), 26px); line-height: 1.4; }
   #titleText b { font-size: 1.35em; }
+  #titleButtons { display: flex; flex-wrap: wrap; gap: 14px; }
+  #titleRanking { padding: 10px 28px; border: 2px solid #ffd34d; border-radius: 8px; background: rgba(16,20,48,.6); color: #ffd34d; font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; }
+  #titleRanking:hover { background: #ffd34d; color: #2b2520; }
+  #titleRanking:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #ranking { position: absolute; inset: 0; display: flex; box-sizing: border-box; padding: 52px 16px 28px; background: rgba(10,12,28,.75); color: #2b2520; }
+  #ranking[hidden] { display: none; }
+  #rankingCard { margin: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; width: min(700px, 100%); height: min(500px, 100%); padding: 16px 24px 18px; border-radius: 10px; background: #fbf7ea; }
+  #rankingHead { display: flex; align-items: center; justify-content: space-between; }
+  #rankingCard h2 { margin: 0; font-size: 24px; }
+  #rankingClose { padding: 7px 18px; border: 1px solid #b9ad94; border-radius: 6px; background: #fff; color: #222; font: inherit; font-size: 15px; cursor: pointer; }
+  #rankingCard #board { width: 100%; padding: 0; }
   #titleStart { padding: 12px 44px; border: 0; border-radius: 8px; background: #ffd34d; color: #2b2520; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
   #titleStart:hover { background: #ffe08a; }
   #titleStart:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .pick { display: flex; align-items: center; gap: 10px; font-size: 16px; }
   .pick[hidden] { display: none; }
   .pick div { display: flex; border: 1px solid #b9ad94; border-radius: 6px; overflow: hidden; }
-  #intro .pick button, #over .pick button { padding: 8px 20px; border: 0; border-radius: 0; background: #fff; color: #222; font: inherit; cursor: pointer; }
-  #intro .pick button[aria-pressed="true"], #over .pick button[aria-pressed="true"] { background: #8a4f17; color: #fff; font-weight: 600; }
+  #intro .pick button, #over .pick button, #ranking .pick button { padding: 8px 20px; border: 0; border-radius: 0; background: #fff; color: #222; font: inherit; cursor: pointer; }
+  .pick button:disabled { color: #a39a8a !important; cursor: default !important; }
+  #intro .pick button[aria-pressed="true"], #over .pick button[aria-pressed="true"], #ranking .pick button[aria-pressed="true"] { background: #8a4f17; color: #fff; font-weight: 600; }
   #over { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; box-sizing: border-box; padding: 52px 0 28px;
           background: rgba(20,22,25,.7); color: #fff; font: 32px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
   #over[hidden] { display: none; }
@@ -108,8 +120,8 @@
   #board th { padding: 2px 6px; font-weight: 400; font-size: 13px; text-align: left; white-space: nowrap; }
   #board :is(td, th):nth-child(n+4) { text-align: right; }
   #boardHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  #over #board .pick { font-size: 14px; }
-  #over #board .pick button { padding: 4px 12px; font-size: 14px; }
+  :is(#over, #ranking) #board .pick { font-size: 14px; }
+  :is(#over, #ranking) #board .pick button { padding: 4px 12px; font-size: 14px; }
   #board .mine { background: #ffd34d; font-weight: 600; }
   #board p { margin: 4px 0 0; font-size: 13px; }
   #board p:empty { display: none; }
@@ -134,7 +146,7 @@
 <div id="legend"><button id="legendToggle" aria-expanded="true"><span data-text="legendTitle"></span> <span id="legendMark"></span></button>
   <ul id="legendList" class="key"><li><canvas data-icon="coyote"></canvas><span data-icon-name="coyote"></span></li><li><canvas data-icon="mate"></canvas><span data-icon-name="mate"></span></li><li><canvas data-icon="den"></canvas><span data-icon-name="den"></span></li><li><canvas data-icon="spot"></canvas><span data-icon-name="spot"></span></li><li><canvas data-icon="pup"></canvas><span data-icon-name="pup"></span></li><li><canvas data-icon="arrow"></canvas><span data-icon-name="arrow"></span></li><li><canvas data-icon="rabbit"></canvas><span data-icon-name="rabbit"></span></li><li><canvas data-icon="rat"></canvas><span data-icon-name="rat"></span></li><li><canvas data-icon="bin"></canvas><span data-icon-name="bin"></span></li><li><canvas data-icon="binEmpty"></canvas><span data-icon-name="binEmpty"></span></li><li><canvas data-icon="dog"></canvas><span data-icon-name="dog"></span></li><li><canvas data-icon="person"></canvas><span data-icon-name="person"></span></li><li><canvas data-icon="chaser"></canvas><span data-icon-name="chaser"></span></li><li class="packs"><canvas data-icon="rival"></canvas><span data-icon-name="rival"></span></li></ul></div>
 <canvas id="minimap"></canvas>
-<div id="over" hidden><div id="cause"></div><div id="total"></div><div id="journey"></div><div class="pick"><span data-text="difficulty"></span><div><button data-difficulty="easy"></button><button data-difficulty="hard"></button></div></div><div class="pick"><span data-text="packs"></span><div><button data-packs="on"></button><button data-packs="off"></button></div></div><button id="restart" data-text="restart"></button><div id="board"><div id="boardHead"><b id="boardTitle"></b><div class="pick"><span data-text="boardBy"></span><div><button data-board="generation"></button><button data-board="explored"></button></div></div></div><table><thead><tr id="boardColumns"></tr></thead><tbody id="boardRows"></tbody></table><p id="boardStatus" role="status"></p></div></div>
+<div id="over" hidden><div id="cause"></div><div id="total"></div><div id="journey"></div><div class="pick"><span data-text="difficulty"></span><div><button data-difficulty="easy"></button><button data-difficulty="normal"></button><button data-difficulty="hard"></button></div></div><div class="pick"><span data-text="packs"></span><div><button data-packs="on"></button><button data-packs="off"></button></div></div><button id="restart" data-text="restart"></button><div id="board"><div id="boardHead"><b id="boardTitle"></b><div class="pick"><span data-text="boardBy"></span><div><button data-board="generation"></button><button data-board="explored"></button></div></div></div><table><thead><tr id="boardColumns"></tr></thead><tbody id="boardRows"></tbody></table><p id="boardStatus" role="status"></p></div></div>
 <div id="map" role="dialog" aria-modal="true" aria-labelledby="mapTitle" hidden>
   <div id="mapCard"><canvas id="bigmap"></canvas>
     <div id="mapSide"><h2 id="mapTitle" data-text="mapTitle"></h2>
@@ -157,13 +169,17 @@
         <h2 class="second" data-text="dangerTitle"></h2><ul class="icons"><li><canvas data-icon="dog"></canvas><div><b data-icon-name="dog"></b><p data-icon-info="dog"></p></div></li><li><canvas data-icon="person"></canvas><div><b data-icon-name="person"></b><p data-icon-info="person"></p></div></li><li><canvas data-icon="chaser"></canvas><div><b data-icon-name="chaser"></b><p data-icon-info="chaser"></p></div></li><li><canvas data-icon="rival"></canvas><div><b data-icon-name="rival"></b><p data-icon-info="rival"></p></div></li></ul></section>
       <section><h2 data-text="homeTitle"></h2><ul class="icons"><li><canvas data-icon="coyote"></canvas><div><b data-icon-name="coyote"></b><p data-icon-info="coyote"></p></div></li><li><canvas data-icon="mate"></canvas><div><b data-icon-name="mate"></b><p data-icon-info="mate"></p></div></li><li><canvas data-icon="den"></canvas><div><b data-icon-name="den"></b><p data-icon-info="den"></p></div></li><li><canvas data-icon="spot"></canvas><div><b data-icon-name="spot"></b><p data-icon-info="spot"></p></div></li><li><canvas data-icon="pup"></canvas><div><b data-icon-name="pup"></b><p data-icon-info="pup"></p></div></li><li><canvas data-icon="arrow"></canvas><div><b data-icon-name="arrow"></b><p data-icon-info="arrow"></p></div></li></ul></section>
     </div>
-    <div id="cardFoot"><div class="pick"><span data-text="difficulty"></span><div><button data-difficulty="easy"></button><button data-difficulty="hard"></button></div></div><div class="pick"><span data-text="packs"></span><div><button data-packs="on"></button><button data-packs="off"></button></div></div><button id="start"></button></div>
+    <div id="cardFoot"><div class="pick"><span data-text="difficulty"></span><div><button data-difficulty="easy"></button><button data-difficulty="normal"></button><button data-difficulty="hard"></button></div></div><div class="pick"><span data-text="packs"></span><div><button data-packs="on"></button><button data-packs="off"></button></div></div><button id="start"></button></div>
   </div>
 </div>
 <div id="title">
   <canvas id="titleScene" aria-hidden="true"></canvas>
-  <div id="titleText"><h1 data-text="title"></h1><p><span data-text="hook1"></span><br><b data-text="hook2"></b></p><button id="titleStart" data-text="titleStart"></button></div>
+  <div id="titleText"><h1 data-text="title"></h1><p><span data-text="hook1"></span><br><b data-text="hook2"></b></p><div id="titleButtons"><button id="titleStart" data-text="titleStart"></button><button id="titleRanking" data-text="ranking"></button></div></div>
   <p id="creator"><span data-text="creator"></span> · <span id="version"></span></p>
+  <div id="ranking" role="dialog" aria-modal="true" aria-labelledby="rankingTitle" hidden>
+    <div id="rankingCard"><div id="rankingHead"><h2 id="rankingTitle" data-text="ranking"></h2><button id="rankingClose" data-text="close"></button></div>
+      <div class="pick"><span data-text="difficulty"></span><div><button data-level="easy"></button><button data-level="normal"></button><button data-level="hard"></button></div></div></div>
+  </div>
 </div>
 <div id="tools"><button id="help">?</button><div id="language"><button data-language="en">English</button><button data-language="zh">简体中文</button></div></div>
 <div id="credit"><span data-text="creditBefore"></span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a><span data-text="creditAfter"></span></div>
@@ -182,7 +198,7 @@ const STRINGS = {
     tolerance: 'Human tolerance',
     stamina: 'Stamina',
     difficulty: 'Difficulty',
-    difficulties: { easy: 'Easy', hard: 'Hard' },
+    difficulties: { easy: 'Easy', normal: 'Normal', hard: 'Hard' },
     packs: 'Rival packs',
     packsOptions: { on: 'On', off: 'Off' },
     packNames: { preserve: 'Preserve pack', muir: 'Muir pack', pepper: 'Pepper Canyon pack' },
@@ -222,7 +238,7 @@ const STRINGS = {
     boardColumns: ['', 'Name', 'Started at', 'Generations', 'Explored'],
     boardBy: 'Rank by',
     boardOrder: { generation: 'Generations', explored: 'Exploration' },
-    boardStatus: { sending: 'Sending your result…', online: '', failed: 'Could not connect. Your result will be sent next time.', local: 'Results are saved on this computer only.' },
+    boardStatus: { sending: 'Sending your result…', online: '', failed: 'Could not connect. Your result will be sent next time.', local: 'Results are saved on this computer only.', loading: 'Loading…', offline: 'Could not connect. These are the results on this computer.', empty: 'No results yet.' },
     pickTitle: 'Choose where to start',
     pickHint: 'Click a number on the map, or choose here:',
     pickStart: 'Start here',
@@ -251,6 +267,8 @@ const STRINGS = {
     hook1: 'You are a coyote at UCSD.',
     hook2: 'How will you survive?',
     titleStart: 'Start',
+    ranking: 'Ranking',
+    close: 'Close',
     creator: 'Created by Henry Mo',
     help: 'How to play',
     start: 'Start',
@@ -299,7 +317,7 @@ const STRINGS = {
     tolerance: '人类容忍度',
     stamina: '精力',
     difficulty: '难度',
-    difficulties: { easy: '简单', hard: '困难' },
+    difficulties: { easy: '简单', normal: '普通', hard: '困难' },
     packs: '敌对族群',
     packsOptions: { on: '开', off: '关' },
     packNames: { preserve: 'Preserve 族群', muir: 'Muir 族群', pepper: 'Pepper Canyon 族群' },
@@ -339,7 +357,7 @@ const STRINGS = {
     boardColumns: ['', '名字', '出生点', '代数', '已探索'],
     boardBy: '排名按',
     boardOrder: { generation: '代数', explored: '探索' },
-    boardStatus: { sending: '正在上传成绩……', online: '', failed: '没有连上网，成绩下次再传。', local: '成绩只存在这台电脑上。' },
+    boardStatus: { sending: '正在上传成绩……', online: '', failed: '没有连上网，成绩下次再传。', local: '成绩只存在这台电脑上。', loading: '正在读取……', offline: '没有连上网，这里是这台电脑上的成绩。', empty: '还没有成绩。' },
     pickTitle: '选择出生点',
     pickHint: '点地图上的数字，或从这里选：',
     pickStart: '从这里开始',
@@ -368,6 +386,8 @@ const STRINGS = {
     hook1: '你是 UCSD 的一只郊狼。',
     hook2: '你要怎么活下去？',
     titleStart: '开始',
+    ranking: '排行榜',
+    close: '关闭',
     creator: '创作者：Henry Mo',
     help: '玩法说明',
     start: '开始',
@@ -411,10 +431,10 @@ const STRINGS = {
 };
 </script>
 <script>
-// 两种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.3.5';   // 显示在开始页;每次发布前改成新的版本号
+// 三种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
+const VERSION = 'v0.4';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
-const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off')
+const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off');困难一定开
 const DIFFICULTIES = {
   easy: {
     HUNGER_PER_SECOND: 0.5,     // 饱腹值每秒下降多少(第一代)
@@ -424,8 +444,15 @@ const DIFFICULTIES = {
     RABBIT_FLEE_DISTANCE: 25,   // 郊狼靠近到这个距离,兔子就逃
     RAT_SPEED: 15,              // 老鼠逃跑速度
     OWNER_SPEED: 28,            // 狗主人追你的速度,和普通追捕者一样
+    CHASER_SPEED: 28,           // 追捕者的速度:比走路(23.3)快,比冲刺(约 39.6)慢
+    CHASER_LEVELS: [            // 容忍度低于 below 时出现 count 个
+      { below: 30, count: 3 },
+      { below: 60, count: 1 },
+    ],
+    BIN_RESET: 60,              // 垃圾桶翻过后多久恢复
+    PACKS_ALWAYS: false,        // 敌对族群是不是一定开着,不能关
   },
-  hard: {
+  normal: {
     HUNGER_PER_SECOND: 1,
     STAMINA_MAX: 12,
     STAMINA_RECOVERY: 0.5,
@@ -433,6 +460,29 @@ const DIFFICULTIES = {
     RABBIT_FLEE_DISTANCE: 35,
     RAT_SPEED: 22,
     OWNER_SPEED: 31.4,          // 比普通追捕者(28)快 12%
+    CHASER_SPEED: 28,
+    CHASER_LEVELS: [
+      { below: 30, count: 3 },
+      { below: 60, count: 1 },
+    ],
+    BIN_RESET: 60,
+    PACKS_ALWAYS: false,
+  },
+  hard: {                       // 饥饿、精力和猎物跟普通一样,但人更危险,垃圾桶更少
+    HUNGER_PER_SECOND: 1,
+    STAMINA_MAX: 12,
+    STAMINA_RECOVERY: 0.5,
+    RABBIT_SPEED: 30,
+    RABBIT_FLEE_DISTANCE: 35,
+    RAT_SPEED: 22,
+    OWNER_SPEED: 31.4,
+    CHASER_SPEED: 31.4,
+    CHASER_LEVELS: [
+      { below: 30, count: 3 },
+      { below: 80, count: 1 },
+    ],
+    BIN_RESET: 120,
+    PACKS_ALWAYS: true,
   },
 };
 
@@ -501,7 +551,6 @@ const CONFIG = {
 
   // 垃圾桶
   BIN_FOOD: 20,
-  BIN_RESET: 60,           // 翻过后多久恢复
   BIN_TOLERANCE: 3,        // 翻一次扣多少容忍度
 
   // 人类容忍度
@@ -543,12 +592,7 @@ const CONFIG = {
   DOG_LEASH: 5,            // 离主人多远
   DOG_LENGTH: 5,           // 画面上的身长
 
-  // 追捕者
-  CHASER_LEVELS: [         // 容忍度低于 below 时出现 count 个
-    { below: 30, count: 3 },
-    { below: 60, count: 1 },
-  ],
-  CHASER_SPEED: 28,        // 比走路(23.3)快,比冲刺(约 39.6)慢
+  // 追捕者(速度和出现的条件在上面的难度里)
   CHASER_SPAWN_MIN: 250,   // 出现时离郊狼多远
   CHASER_SPAWN_MAX: 500,
   CHASER_CATCH_DISTANCE: 4.5,  // 多近算碰到
@@ -685,18 +729,21 @@ let difficulty = DEFAULT_DIFFICULTY;
 function setDifficulty(id) {
   difficulty = id;
   Object.assign(CONFIG, DIFFICULTIES[id]);
-  try { localStorage.setItem('coyote-difficulty', id); } catch { /* 浏览器不让存就算了,下次用默认难度 */ }
+  try { localStorage.setItem('coyote-level', id); } catch { /* 浏览器不让存就算了,下次用默认难度 */ }
 }
 {
   let saved = null;
-  try { saved = localStorage.getItem('coyote-difficulty'); } catch { /* 同上 */ }
+  try {
+    saved = localStorage.getItem('coyote-level');
+    if (!saved && localStorage.getItem('coyote-difficulty') === 'hard') saved = 'normal';   // v0.4 之前的困难,现在叫普通
+  } catch { /* 同上 */ }
   setDifficulty(saved in DIFFICULTIES ? saved : DEFAULT_DIFFICULTY);
 }
 // 敌对族群的开关
 let packs = DEFAULT_PACKS;
+const packsOn = () => packs === 'on' || CONFIG.PACKS_ALWAYS;
 function setPacks(id) {
   packs = id;
-  document.body.classList.toggle('no-packs', id === 'off');   // 关掉时,图例里也不列
   try { localStorage.setItem('coyote-packs', id); } catch { /* 同上 */ }
 }
 {
@@ -732,7 +779,7 @@ function showPicker() {
     b.textContent = `${i + 1}  ${T.dens[d.id][0]}`;
     b.setAttribute('aria-pressed', d === startDen);
   });
-  document.getElementById('denInfo').textContent = T.dens[startDen.id][1](packs === 'on');
+  document.getElementById('denInfo').textContent = T.dens[startDen.id][1](packsOn());
 }
 // 开局和“再玩一次”都先选出生点
 function openPicker() {
@@ -782,8 +829,10 @@ function setLanguage(id) {
   }
   for (const b of document.querySelectorAll('[data-packs]')) {
     b.textContent = T.packsOptions[b.dataset.packs];
-    b.setAttribute('aria-pressed', b.dataset.packs === packs);
+    b.setAttribute('aria-pressed', (b.dataset.packs === 'on') === packsOn());
+    b.disabled = CONFIG.PACKS_ALWAYS && b.dataset.packs === 'off';
   }
+  document.body.classList.toggle('no-packs', !packsOn());   // 关掉时,图例里也不列
   showPicker();
   document.getElementById('start').textContent = started ? T.resume : T.start;
   document.getElementById('help').title = T.help;
@@ -794,6 +843,7 @@ function setLanguage(id) {
 for (const b of document.querySelectorAll('[data-language]')) b.addEventListener('click', () => {
   setLanguage(b.dataset.language);
   showOver();
+  if (ranking) showBoard();
   placeTimer = 0;
   b.blur();   // 不然按空格会再次触发按钮
 });
@@ -932,7 +982,7 @@ function restart() {
   for (const b of bins) { b.wait = 0; b.seen = false; }
   state.tolerance = CONFIG.TOLERANCE_MAX;
   state.difficulty = difficulty;
-  state.packs = packs === 'on';
+  state.packs = packsOn();
   state.time = CONFIG.START_HOUR;
   state.lived = 0;   // 整个家族活了多少秒
   state.walked = 0;  // 整个家族走了多少米
@@ -2188,7 +2238,7 @@ function drawMap(map, scale, size, extra, choosing = false) {
   ctx.drawImage(map.base, 0, 0);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const dot = (o, ...look) => drawMark(...at(o), ...look);
-  if (choosing ? packs === 'on' : state.packs) for (const p of CONFIG.PACKS) drawTerritory(...at(p), p.radius * scale, 1.5, 4);
+  if (choosing ? packsOn() : state.packs) for (const p of CONFIG.PACKS) drawTerritory(...at(p), p.radius * scale, 1.5, 4);
   if (extra) extra(at);
   if (choosing) {   // 选出生点:只画带数字的窝点
     ctx.font = `700 14px ${LABEL_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2238,7 +2288,7 @@ function drawBigMap() {
       ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
     };
     for (const c of colleges) write(T.colleges[c.id], ...at({ x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 }), '700 12px', '#8a2f0c');
-    if (picking ? packs === 'on' : state.packs) for (const p of CONFIG.PACKS) write(T.packNames[p.id], ...at(p), '700 11px', C.territoryEdge);
+    if (picking ? packsOn() : state.packs) for (const p of CONFIG.PACKS) write(T.packNames[p.id], ...at(p), '700 11px', C.territoryEdge);
     for (const name of CONFIG.MAP_PLACES) {
       const p = placeNamed(name);
       if (p) write(name, ...at({ x: p.at[0][0], y: p.at[0][1] }), '500 10.5px', '#3b2f27');
@@ -2305,59 +2355,103 @@ nameInput.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) document.getElementById('denStart').click();   // 用输入法选字时的回车不算
 });
 
-let waiting = store.get('coyote-waiting', []);   // 还没传上去的成绩
-let board = null;                                 // { generation, explored, status },结束画面显示的两种前 10 名;explored 为 null 表示表格还不支持
+const RULES = 2;   // 难度的叫法:v0.4 起有普通;更早的成绩没有这个标记,那时的 hard 就是现在的 normal
+let waiting = store.get('coyote-waiting', []).map(r => r.rules === RULES ? r : { ...r, difficulty: r.difficulty === 'hard' ? 'normal' : r.difficulty, rules: RULES });   // 还没传上去的成绩
+let board = null;                                 // { generation, explored, status },结束画面或排行榜显示的两种前 10 名;explored 为 null 表示表格还不支持
 let boardBy = 'generation';                       // 现在看哪一种排名
-let lastGame = null;                                  // 刚结束的这一局
+let boardLevel = null;                            // 看的是哪种难度
+let ranking = false;                              // 正在从开始页看排行榜
+let lastGame = null;                              // 刚结束的这一局
 const byBest = (a, b) => b.generation - a.generation || b.seconds - a.seconds;
 const byExplored = (a, b) => (b.explored || 0) - (a.explored || 0) || byBest(a, b);
-const localTop = (level, order) => store.get('coyote-results', []).filter(r => r.difficulty === level && (order === byBest || r.explored > 0)).sort(order).slice(0, 10);
+const localTop = (level, order) => store.get('coyote-results-2', []).filter(r => r.difficulty === level && (order === byBest || r.explored > 0)).sort(order).slice(0, 10);
 const localBoard = (level, status) => ({ generation: localTop(level, byBest), explored: localTop(level, byExplored), status });
 
 function recordResult() {
   lastGame = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
     name: nameInput.value, generation: state.generation, seconds: Math.round(state.lived),
-    difficulty: state.difficulty, packs: state.packs ? 'on' : 'off', start: startDen.id, cause: state.cause, explored: explored(),
+    difficulty: state.difficulty, packs: state.packs ? 'on' : 'off', start: startDen.id, cause: state.cause, explored: explored(), rules: RULES,
   };
   // 每种难度的两种排名各留前 50,免得只会探索的成绩被挤掉
-  const all = [...store.get('coyote-results', []), lastGame], keep = new Set();
+  const all = [...store.get('coyote-results-2', []), lastGame], keep = new Set();
   for (const level of Object.keys(DIFFICULTIES)) for (const order of [byBest, byExplored])
     all.filter(r => r.difficulty === level).sort(order).slice(0, 50).forEach(r => keep.add(r));
-  store.set('coyote-results', [...keep]);
+  store.set('coyote-results-2', [...keep]);
   waiting = [...waiting, lastGame].slice(-50);
   store.set('coyote-waiting', waiting);
-  board = localBoard(lastGame.difficulty, CONFIG.RESULTS_URL ? 'sending' : 'local');
+  boardLevel = lastGame.difficulty;
+  board = localBoard(boardLevel, CONFIG.RESULTS_URL ? 'sending' : 'local');
   sendResults();
 }
 
-async function sendResults() {
-  if (!CONFIG.RESULTS_URL || !waiting.length) return;
-  const sent = waiting, mine = lastGame;
+// 把没传的成绩传上去,同时拿回这种难度的排名;没连上时返回 null
+async function askServer(level) {
+  const sent = waiting;
   let answer = null;
   try {
     // 纯文本请求:Google 脚本不支持带 JSON 类型的跨站请求
     const reply = await fetch(CONFIG.RESULTS_URL, {
-      method: 'POST', body: JSON.stringify({ difficulty: mine ? mine.difficulty : difficulty, results: sent }), signal: AbortSignal.timeout(20000),
+      method: 'POST', body: JSON.stringify({ difficulty: level, rules: RULES, results: sent }), signal: AbortSignal.timeout(20000),
     });
     answer = await reply.json();
   } catch { /* 没连上,成绩留着下次再传 */ }
-  const ok = !!answer && answer.ok === true && Array.isArray(answer.top);
-  if (ok) {
-    waiting = waiting.filter(r => !sent.some(s => s.id === r.id));
-    store.set('coyote-waiting', waiting);
-  }
+  if (!answer || answer.ok !== true || !Array.isArray(answer.top)) return null;
+  waiting = waiting.filter(r => !sent.some(s => s.id === r.id));
+  store.set('coyote-waiting', waiting);
+  return { generation: answer.top, explored: Array.isArray(answer.topExplored) ? answer.topExplored : null, status: 'online' };
+}
+async function sendResults() {
+  if (!CONFIG.RESULTS_URL || !waiting.length) return;
+  const mine = lastGame, online = await askServer(mine ? mine.difficulty : difficulty);
   if (!mine || mine !== lastGame) return;   // 这期间又结束了一局,那一局会自己更新画面
-  board = ok ? { generation: answer.top, explored: Array.isArray(answer.topExplored) ? answer.topExplored : null, status: 'online' } : localBoard(mine.difficulty, 'failed');
+  board = online || localBoard(mine.difficulty, 'failed');
   showBoard();
 }
 
+// ---------- 开始页的排行榜 ----------
+async function openRanking(level) {
+  ranking = true;
+  boardLevel = level;
+  document.getElementById('rankingCard').append(document.getElementById('board'));   // 和结束画面共用一张表
+  document.getElementById('ranking').hidden = false;
+  document.getElementById('titleText').inert = true;
+  board = CONFIG.RESULTS_URL ? { generation: [], explored: [], status: 'loading' } : localBoard(level, 'local');
+  const mine = board;
+  showBoard();
+  if (!CONFIG.RESULTS_URL) return;
+  const online = await askServer(level);
+  if (board !== mine) return;   // 已经换了难度或关掉了
+  board = online || localBoard(level, 'offline');
+  showBoard();
+}
+function closeRanking() {
+  ranking = false;
+  board = null;
+  document.getElementById('ranking').hidden = true;
+  document.getElementById('titleText').inert = false;
+  document.getElementById('over').append(document.getElementById('board'));
+  document.getElementById('titleRanking').focus({ preventScroll: true });
+}
+document.getElementById('titleRanking').addEventListener('click', () => {
+  openRanking(difficulty);
+  document.getElementById('rankingClose').focus({ preventScroll: true });
+});
+document.getElementById('rankingClose').addEventListener('click', closeRanking);
+for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => openRanking(b.dataset.level));
+document.getElementById('ranking').addEventListener('click', e => { if (e.target.id === 'ranking') closeRanking(); });
+addEventListener('keydown', e => { if (ranking && e.key === 'Escape') closeRanking(); });
+
 function showBoard() {
-  if (!board || !lastGame) return;
-  const online = board.status === 'online' && !!board[boardBy];
-  const rows = board[boardBy] || localTop(lastGame.difficulty, byExplored);
-  document.getElementById('boardTitle').textContent = T.boardTitle(T.difficulties[lastGame.difficulty], online);
-  document.getElementById('boardStatus').textContent = T.boardStatus[board.status];
+  if (!board) return;
+  const online = ['online', 'loading'].includes(board.status) && !!board[boardBy];
+  const rows = board[boardBy] || localTop(boardLevel, byExplored);
+  document.getElementById('boardTitle').textContent = T.boardTitle(T.difficulties[boardLevel], online);
+  document.getElementById('boardStatus').textContent = T.boardStatus[online && board.status === 'online' && !rows.length ? 'empty' : board.status];
+  for (const b of document.querySelectorAll('[data-level]')) {
+    b.textContent = T.difficulties[b.dataset.level];
+    b.setAttribute('aria-pressed', b.dataset.level === boardLevel);
+  }
   for (const b of document.querySelectorAll('[data-board]')) {
     b.textContent = T.boardOrder[b.dataset.board];
     b.setAttribute('aria-pressed', b.dataset.board === boardBy);
@@ -2370,7 +2464,7 @@ function showBoard() {
   const body = document.getElementById('boardRows');
   body.replaceChildren(...rows.map((r, i) => {
     const row = document.createElement('tr');
-    if (r.id === lastGame.id) row.className = 'mine';
+    if (lastGame && r.id === lastGame.id) row.className = 'mine';
     const start = Object.hasOwn(T.dens, r.start) ? T.dens[r.start][0] : '–';   // 旧成绩可能没有出生点或探索积分
     const share = r.explored > 0 ? T.percent(Number(r.explored)) : '–';
     for (const text of [i + 1, r.name, start, r.generation, share]) {

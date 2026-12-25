@@ -1,7 +1,7 @@
-// 两种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.3.5';   // 显示在开始页;每次发布前改成新的版本号
+// 三种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
+const VERSION = 'v0.4';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
-const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off')
+const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off');困难一定开
 const DIFFICULTIES = {
   easy: {
     HUNGER_PER_SECOND: 0.5,     // 饱腹值每秒下降多少(第一代)
@@ -11,8 +11,15 @@ const DIFFICULTIES = {
     RABBIT_FLEE_DISTANCE: 25,   // 郊狼靠近到这个距离,兔子就逃
     RAT_SPEED: 15,              // 老鼠逃跑速度
     OWNER_SPEED: 28,            // 狗主人追你的速度,和普通追捕者一样
+    CHASER_SPEED: 28,           // 追捕者的速度:比走路(23.3)快,比冲刺(约 39.6)慢
+    CHASER_LEVELS: [            // 容忍度低于 below 时出现 count 个
+      { below: 30, count: 3 },
+      { below: 60, count: 1 },
+    ],
+    BIN_RESET: 60,              // 垃圾桶翻过后多久恢复
+    PACKS_ALWAYS: false,        // 敌对族群是不是一定开着,不能关
   },
-  hard: {
+  normal: {
     HUNGER_PER_SECOND: 1,
     STAMINA_MAX: 12,
     STAMINA_RECOVERY: 0.5,
@@ -20,6 +27,29 @@ const DIFFICULTIES = {
     RABBIT_FLEE_DISTANCE: 35,
     RAT_SPEED: 22,
     OWNER_SPEED: 31.4,          // 比普通追捕者(28)快 12%
+    CHASER_SPEED: 28,
+    CHASER_LEVELS: [
+      { below: 30, count: 3 },
+      { below: 60, count: 1 },
+    ],
+    BIN_RESET: 60,
+    PACKS_ALWAYS: false,
+  },
+  hard: {                       // 饥饿、精力和猎物跟普通一样,但人更危险,垃圾桶更少
+    HUNGER_PER_SECOND: 1,
+    STAMINA_MAX: 12,
+    STAMINA_RECOVERY: 0.5,
+    RABBIT_SPEED: 30,
+    RABBIT_FLEE_DISTANCE: 35,
+    RAT_SPEED: 22,
+    OWNER_SPEED: 31.4,
+    CHASER_SPEED: 31.4,
+    CHASER_LEVELS: [
+      { below: 30, count: 3 },
+      { below: 80, count: 1 },
+    ],
+    BIN_RESET: 120,
+    PACKS_ALWAYS: true,
   },
 };
 
@@ -88,7 +118,6 @@ const CONFIG = {
 
   // 垃圾桶
   BIN_FOOD: 20,
-  BIN_RESET: 60,           // 翻过后多久恢复
   BIN_TOLERANCE: 3,        // 翻一次扣多少容忍度
 
   // 人类容忍度
@@ -130,12 +159,7 @@ const CONFIG = {
   DOG_LEASH: 5,            // 离主人多远
   DOG_LENGTH: 5,           // 画面上的身长
 
-  // 追捕者
-  CHASER_LEVELS: [         // 容忍度低于 below 时出现 count 个
-    { below: 30, count: 3 },
-    { below: 60, count: 1 },
-  ],
-  CHASER_SPEED: 28,        // 比走路(23.3)快,比冲刺(约 39.6)慢
+  // 追捕者(速度和出现的条件在上面的难度里)
   CHASER_SPAWN_MIN: 250,   // 出现时离郊狼多远
   CHASER_SPAWN_MAX: 500,
   CHASER_CATCH_DISTANCE: 4.5,  // 多近算碰到

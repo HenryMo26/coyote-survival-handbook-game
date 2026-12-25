@@ -9,18 +9,21 @@ let difficulty = DEFAULT_DIFFICULTY;
 function setDifficulty(id) {
   difficulty = id;
   Object.assign(CONFIG, DIFFICULTIES[id]);
-  try { localStorage.setItem('coyote-difficulty', id); } catch { /* 浏览器不让存就算了,下次用默认难度 */ }
+  try { localStorage.setItem('coyote-level', id); } catch { /* 浏览器不让存就算了,下次用默认难度 */ }
 }
 {
   let saved = null;
-  try { saved = localStorage.getItem('coyote-difficulty'); } catch { /* 同上 */ }
+  try {
+    saved = localStorage.getItem('coyote-level');
+    if (!saved && localStorage.getItem('coyote-difficulty') === 'hard') saved = 'normal';   // v0.4 之前的困难,现在叫普通
+  } catch { /* 同上 */ }
   setDifficulty(saved in DIFFICULTIES ? saved : DEFAULT_DIFFICULTY);
 }
 // 敌对族群的开关
 let packs = DEFAULT_PACKS;
+const packsOn = () => packs === 'on' || CONFIG.PACKS_ALWAYS;
 function setPacks(id) {
   packs = id;
-  document.body.classList.toggle('no-packs', id === 'off');   // 关掉时,图例里也不列
   try { localStorage.setItem('coyote-packs', id); } catch { /* 同上 */ }
 }
 {
@@ -56,7 +59,7 @@ function showPicker() {
     b.textContent = `${i + 1}  ${T.dens[d.id][0]}`;
     b.setAttribute('aria-pressed', d === startDen);
   });
-  document.getElementById('denInfo').textContent = T.dens[startDen.id][1](packs === 'on');
+  document.getElementById('denInfo').textContent = T.dens[startDen.id][1](packsOn());
 }
 // 开局和“再玩一次”都先选出生点
 function openPicker() {
@@ -106,8 +109,10 @@ function setLanguage(id) {
   }
   for (const b of document.querySelectorAll('[data-packs]')) {
     b.textContent = T.packsOptions[b.dataset.packs];
-    b.setAttribute('aria-pressed', b.dataset.packs === packs);
+    b.setAttribute('aria-pressed', (b.dataset.packs === 'on') === packsOn());
+    b.disabled = CONFIG.PACKS_ALWAYS && b.dataset.packs === 'off';
   }
+  document.body.classList.toggle('no-packs', !packsOn());   // 关掉时,图例里也不列
   showPicker();
   document.getElementById('start').textContent = started ? T.resume : T.start;
   document.getElementById('help').title = T.help;
@@ -118,6 +123,7 @@ function setLanguage(id) {
 for (const b of document.querySelectorAll('[data-language]')) b.addEventListener('click', () => {
   setLanguage(b.dataset.language);
   showOver();
+  if (ranking) showBoard();
   placeTimer = 0;
   b.blur();   // 不然按空格会再次触发按钮
 });
@@ -256,7 +262,7 @@ function restart() {
   for (const b of bins) { b.wait = 0; b.seen = false; }
   state.tolerance = CONFIG.TOLERANCE_MAX;
   state.difficulty = difficulty;
-  state.packs = packs === 'on';
+  state.packs = packsOn();
   state.time = CONFIG.START_HOUR;
   state.lived = 0;   // 整个家族活了多少秒
   state.walked = 0;  // 整个家族走了多少米
@@ -1512,7 +1518,7 @@ function drawMap(map, scale, size, extra, choosing = false) {
   ctx.drawImage(map.base, 0, 0);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const dot = (o, ...look) => drawMark(...at(o), ...look);
-  if (choosing ? packs === 'on' : state.packs) for (const p of CONFIG.PACKS) drawTerritory(...at(p), p.radius * scale, 1.5, 4);
+  if (choosing ? packsOn() : state.packs) for (const p of CONFIG.PACKS) drawTerritory(...at(p), p.radius * scale, 1.5, 4);
   if (extra) extra(at);
   if (choosing) {   // 选出生点:只画带数字的窝点
     ctx.font = `700 14px ${LABEL_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1562,7 +1568,7 @@ function drawBigMap() {
       ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
     };
     for (const c of colleges) write(T.colleges[c.id], ...at({ x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 }), '700 12px', '#8a2f0c');
-    if (picking ? packs === 'on' : state.packs) for (const p of CONFIG.PACKS) write(T.packNames[p.id], ...at(p), '700 11px', C.territoryEdge);
+    if (picking ? packsOn() : state.packs) for (const p of CONFIG.PACKS) write(T.packNames[p.id], ...at(p), '700 11px', C.territoryEdge);
     for (const name of CONFIG.MAP_PLACES) {
       const p = placeNamed(name);
       if (p) write(name, ...at({ x: p.at[0][0], y: p.at[0][1] }), '500 10.5px', '#3b2f27');
