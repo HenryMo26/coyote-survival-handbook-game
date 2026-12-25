@@ -703,7 +703,7 @@ function updateChasers(dt) {
   refreshRoutes(dt);
   const active = chasers.filter(c => !(c.wait > 0));
   for (const c of active) {
-    const t = chaserTarget(c), d = distance(c, t), v = Math.min(d, CONFIG.CHASER_SPEED * dt);
+    const t = chaserTarget(c), d = distance(c, t), v = Math.min(d, (c.left === undefined ? CONFIG.CHASER_SPEED : CONFIG.OWNER_SPEED) * dt);
     if (d > 0) move(c, (t.x - c.x) / d * v, (t.y - c.y) / d * v, CONFIG.CHASER_RADIUS);
   }
   return active.some(c => distance(c, coyote) <= CONFIG.CHASER_CATCH_DISTANCE);

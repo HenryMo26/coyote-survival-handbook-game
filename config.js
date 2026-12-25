@@ -1,5 +1,5 @@
 // 两种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.3.3';   // 显示在开始页;每次发布前改成新的版本号
+const VERSION = 'v0.3.4';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off')
 const DIFFICULTIES = {
@@ -10,6 +10,7 @@ const DIFFICULTIES = {
     RABBIT_SPEED: 20,           // 兔子逃跑速度:走路 23.3,冲刺约 39.6
     RABBIT_FLEE_DISTANCE: 25,   // 郊狼靠近到这个距离,兔子就逃
     RAT_SPEED: 15,              // 老鼠逃跑速度
+    OWNER_SPEED: 28,            // 狗主人追你的速度,和普通追捕者一样
   },
   hard: {
     HUNGER_PER_SECOND: 1,
@@ -18,6 +19,7 @@ const DIFFICULTIES = {
     RABBIT_SPEED: 30,
     RABBIT_FLEE_DISTANCE: 35,
     RAT_SPEED: 22,
+    OWNER_SPEED: 30.8,          // 比普通追捕者(28)快 10%
   },
 };
 
