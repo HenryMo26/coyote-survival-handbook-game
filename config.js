@@ -1,5 +1,5 @@
 // 三种难度不一样的数值放在这里,一样的放在下面的 CONFIG 里。
-const VERSION = 'v0.5.1';   // 显示在开始页;每次发布前改成新的版本号
+const VERSION = 'v0.5.2';   // 显示在开始页;每次发布前改成新的版本号
 const DEFAULT_DIFFICULTY = 'easy';
 const DEFAULT_PACKS = 'on';   // 敌对族群默认开('on')还是关('off');困难一定开
 const DIFFICULTIES = {
@@ -24,7 +24,7 @@ const DIFFICULTIES = {
   },
   normal: {
     MAX_AGE: 240,
-    HUNGER_PER_SECOND: 1,
+    HUNGER_PER_SECOND: 0.75,
     STAMINA_MAX: 12,
     STAMINA_RECOVERY: 0.5,
     RABBIT_SPEED: 30,
@@ -43,7 +43,7 @@ const DIFFICULTIES = {
   },
   hard: {                       // 猎物跟普通一样,其他都更难
     MAX_AGE: 180,
-    HUNGER_PER_SECOND: 1.15,
+    HUNGER_PER_SECOND: 1,
     STAMINA_MAX: 8,
     STAMINA_RECOVERY: 0.25,
     RABBIT_SPEED: 30,
